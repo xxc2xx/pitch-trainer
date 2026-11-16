@@ -189,8 +189,6 @@
       background:var(--cream);color:var(--on-sel);border:2px solid #101941;border-radius:8px 4px;
       box-shadow:inset 0 -3px #D8CCA8;font-size:1.45rem;line-height:1;
     }
-    [data-theme="musicland"] #songsView.sg-open .sg-kid{gap:5px;padding-block:7px;margin:0;}
-    [data-theme="musicland"] #songsView.sg-open .sg-kid .sg-btn,
     [data-theme="musicland"] #songsBelow .sg-btn,
     [data-theme="musicland"] .sg-piano-actions .sg-btn{
       font:700 clamp(.88rem,3.8vw,1.14rem)/1.1 Pixelify,ui-monospace,monospace;
@@ -198,7 +196,7 @@
     }
     [data-theme="musicland"] #songsView.sg-fallview .sg-cue{
       min-height:35px;padding:3px 8px;border-block:2px solid var(--line-strong);
-      justify-content:space-between;
+      display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;
     }
     [data-theme="musicland"] #songsView.sg-fallview .sg-cue b{
       font:700 clamp(1.05rem,4vw,1.45rem)/1 Pixelify,ui-monospace,monospace;
@@ -215,10 +213,53 @@
       background:url(assets/sunset-stage-footer.webp) center bottom / 100% 100% no-repeat;
       image-rendering:pixelated;
     }
-    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #songsBelow{
-      display:grid;justify-items:center;padding-block:8px;
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #songsBelow:not(:empty){
+      display:grid;justify-items:center;gap:4px;padding-block:6px;
     }
-    [data-theme="musicland"] #songsBelow .sg-btn{grid-area:1/1;}
+    [data-theme="musicland"] #songsBelow .sg-kid{
+      display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;
+    }
+    [data-theme="musicland"] #songsBelow .sg-kid .sg-btn{
+      display:flex;align-items:center;justify-content:center;gap:5px;line-height:1;
+      min-width:0;padding:5px 3px;
+    }
+    [data-theme="musicland"] #songsBelow .sg-stop{min-height:38px;padding-block:4px;}
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-piano-mode) #songsBelow .sg-stop{display:none;}
+    .sg-timing{text-align:center;color:var(--text);font:700 clamp(.7rem,2.8vw,1.05rem)/1 Pixelify,monospace;}
+    .sg-timing[data-state="perfect"]{color:var(--gold);}
+    .sg-icon{
+      position:relative;display:inline-block;flex:none;width:16px;height:16px;color:inherit;pointer-events:none;
+    }
+    .sg-icon::before,.sg-icon::after{content:'';position:absolute;background:currentColor;}
+    .sg-icon-hear::before{inset:0;clip-path:polygon(1px 5px,5px 5px,10px 0,10px 16px,5px 11px,1px 11px);}
+    .sg-icon-hear::after{top:5px;left:12px;width:2px;height:6px;box-shadow:2px 0;}
+    .sg-icon-play::before{inset:1px 0 1px 2px;clip-path:polygon(0 0,4px 0,4px 2px,7px 2px,7px 4px,10px 4px,10px 6px,13px 6px,13px 8px,10px 8px,10px 10px,7px 10px,7px 12px,4px 12px,4px 14px,0 14px);}
+    .sg-icon-step::before{left:1px;bottom:2px;width:4px;height:4px;box-shadow:5px -4px,10px -8px;}
+    .sg-icon-piano{
+      color:var(--cream);border:2px solid currentColor;height:13px;
+      background:repeating-linear-gradient(90deg,var(--cream) 0 2px,var(--on-sel) 2px 3px);
+    }
+    .sg-icon-piano::before{
+      inset:0 auto auto 1px;width:2px;height:5px;background:var(--on-sel);box-shadow:4px 0 var(--on-sel),8px 0 var(--on-sel);
+    }
+    @media(max-width:620px){
+      [data-theme="musicland"] #songsBelow .sg-kid .sg-btn{
+        min-height:48px;flex-direction:column;font-size:clamp(.66rem,3.2vw,.88rem);
+      }
+    }
+    @media(min-width:940px) and (min-height:550px){
+      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open){--song-dock:clamp(162px,17vw,200px);}
+      [data-theme="musicland"] #songsView.sg-open :is(.sg-field,.sg-cue,.sg-piano-practice),
+      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #pianoHost{margin-right:var(--song-dock);}
+      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #pianoArea{position:relative;}
+      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #songsBelow:not(:empty){
+        position:absolute;right:var(--panel-inset);bottom:0;width:calc(var(--song-dock) - 10px);
+        padding:5px 0 0;gap:5px;
+      }
+      [data-theme="musicland"] #songsBelow .sg-kid{grid-template-columns:minmax(0,1fr);gap:5px;}
+      [data-theme="musicland"] #songsBelow .sg-kid .sg-btn{justify-content:flex-start;padding-inline:9px;gap:10px;}
+      [data-theme="musicland"] #songsBelow .sg-stop{width:100%;}
+    }
     @media(max-height:720px){
       [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #sunsetBanner{height:clamp(68px,14svh,110px);}
       [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #sunsetFooter{height:clamp(30px,6svh,44px);}
@@ -237,7 +278,6 @@
       }
     }
     @media(min-width:760px) {
-      [data-theme="musicland"] #songsView.sg-fallview .sg-kid{width:min(100%,590px);align-self:center;}
       [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #pianoHost{--pv2-h:clamp(112px,17svh,172px);}
     }
     body.mode-songs:has(#songsView.sg-open.sg-fallview) #pianoHost{--pv2-h:clamp(108px,18svh,153px);}
@@ -252,8 +292,9 @@
     #pianoBar.in-grown{display:flex;margin-top:8px;}
     #songsBelow{display:none;justify-content:center;padding:4px 0 2px;}
     body.mode-songs:has(#songsView.sg-open.sg-fallview) #songsBelow{display:flex;}
-    body.mode-songs:has(#songsView.sg-piano-mode) :is(#headerRow,#songsBelow,#pianoHost .pv2-mini),
+    body.mode-songs:has(#songsView.sg-piano-mode) :is(#headerRow,#pianoHost .pv2-mini),
     body.mode-songs:has(#songsView.sg-piano-mode) #pianoBar:not(.in-grown){display:none !important;}
+    html:not([data-theme="musicland"]) body.mode-songs:has(#songsView.sg-piano-mode) #songsBelow{display:none;}
     body.mode-songs:has(#songsView.sg-piano-mode) #pianoHost{
       --pv2-h:clamp(82px,16svh,135px);margin-top:0;
     }
@@ -296,6 +337,12 @@
     }
     [data-theme="musicland"] .sg-piano-note.next{align-self:center;color:var(--text);background:var(--stage);box-shadow:none;margin-bottom:0;}
     [data-theme="musicland"] .sg-piano-note.next .sg-oct{background:var(--c);}
+    @media(max-height:720px) and (max-width:939px){
+      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-piano-mode) #pianoHost{
+        --pv2-h:clamp(80px,14svh,100px);
+      }
+      [data-theme="musicland"] .sg-piano-targets{min-height:clamp(132px,24svh,172px);}
+    }
     [data-theme="musicland"] [data-piano-action="again"]{grid-column:1/-1;justify-self:center;margin-block:8px;}
     @media(max-width:460px){
       [data-theme="musicland"] .sg-piano-input{font-size:.76rem;}
