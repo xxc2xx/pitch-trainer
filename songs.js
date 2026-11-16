@@ -262,6 +262,7 @@
       if(pianoTurn.guideTag) d.cancelNotes?.(pianoTurn.guideTag);
       pianoTurn = null;
       host.classList.remove('sg-piano-mode');
+      d.onPianoPractice?.(false);
       const entry = host.querySelector('#sgPianoMode');
       if(entry) entry.textContent = 'Play on my piano';
     }
@@ -311,6 +312,7 @@
       const blocked = !phraseNotes.length || phraseNotes.some(n => n.m < low || n.m > high);
       pianoTurn = { notes: blocked ? [] : phraseNotes, index: 0, blocked, guiding: false, input: null, inputVersion: 0, source: 'keys' };
       host.classList.add('sg-piano-mode');
+      d.onPianoPractice?.(true);
       const grown = host.querySelector('details.sg-grown');
       grown.open = false;
       drawPianoTurn();

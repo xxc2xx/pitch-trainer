@@ -257,6 +257,17 @@
     body.mode-songs:has(#songsView.sg-piano-mode) #pianoHost{
       --pv2-h:clamp(82px,16svh,135px);margin-top:0;
     }
+    #pianoHost.centered-piano .pv2-w[data-m="60"] .pv2-lbl::after{
+      content:'C4';display:block;text-align:center;font:700 .65rem/1.15 system-ui,sans-serif;
+    }
+    @media(max-width:560px){
+      [data-theme="musicland"] #pianoHost.centered-piano .pv2 .pv2-w .pv2-lbl{
+        font-size:clamp(.7rem,3.5vw,.94rem) !important;
+      }
+      [data-theme="musicland"] #pianoHost.centered-piano .pv2 .pv2-w .pv2-shape{
+        width:9px !important;height:9px;
+      }
+    }
     [data-theme="musicland"] #songsView.sg-piano-mode :is(.sg-kid,.sg-cue){display:none;}
     [data-theme="musicland"] #songsView.sg-piano-mode .sg-piano-practice{
       gap:0;grid-template-columns:minmax(0,1fr) auto;
@@ -1220,26 +1231,28 @@
   }
   applyTheme(prefs.theme);
   let level=MC.getLevel(), labelOverride=null, twoRow=false, zoomView=null;
-  let kb=null;
+  let kb=null, pianoPractice=false;
+  const centeredPiano=()=>pianoPractice&&currentMode==='songs'&&level.id==='sprout';
   let keyGeo=null;                                   // Falling notes key geometry (see keyRects)
   let retargetSongs=null;                            // set once Songs exists: re-lights + scrolls to the current target
 
   function pianoCfg(){
-    const isDrum=currentInstrument==='drum', listen=currentMode==='listen';
+    const isDrum=currentInstrument==='drum', listen=currentMode==='listen', centered=centeredPiano();
     // Listen, Dad's register in Together, or 🧠 Notes (octave cards need C3–C6)
     const wide=listen||(togetherWide&&currentMode==='songs')||currentMode==='notes';
     // Songs lesson view: starts at G3–G4 (her saved position after that), over
     // a wider instrument so the overview and −/+ always work — on Sprout too
     const lesson=currentMode==='songs'&&!togetherWide;
-    const range=wide?[Math.min(level.range[0],48),Math.max(level.range[1],84)]:lesson?[Math.min(level.range[0],36),Math.max(level.range[1],84)]:level.range;
+    const range=centered?[48,72]:wide?[Math.min(level.range[0],48),Math.max(level.range[1],84)]:lesson?[Math.min(level.range[0],36),Math.max(level.range[1],84)]:level.range;
     // keys narrower than ~30px are too small for a finger
     const fit=Math.max(7,Math.floor((pianoHost.clientWidth||360)/30));
     const mlListen=listen&&prefs.theme==='musicland';                 // Musicland Listen: one octave beside the staff
     // Sprout songs live in C4–C5 (the classroom bell set): the lesson keyboard always shows
     // all eight of those white keys, whatever zoom or width, so the target is never cut off
     const sproutLesson=lesson&&level.id==='sprout';
-    const view=mlListen?8:sproutLesson?Math.max(8,Math.min(prefs.kb.view,fit)):lesson?Math.min(prefs.kb.view,fit):level.id==='sprout'&&!wide?8:Math.min(zoomView||Math.max(level.view,15),fit);
+    const view=centered?15:mlListen?8:sproutLesson?Math.max(8,Math.min(prefs.kb.view,fit)):lesson?Math.min(prefs.kb.view,fit):level.id==='sprout'&&!wide?8:Math.min(zoomView||Math.max(level.view,15),fit);
     const two=twoRow&&level.id!=='sprout'&&!listen;
+    pianoHost.classList.toggle('centered-piano',centered);
     pianoHost.classList.toggle('sprout',level.id==='sprout'&&!wide);
     pianoHost.classList.toggle('two',two);
     return {
@@ -1247,8 +1260,8 @@
       // 🧠 Notes asks "which note is this?" — names on the keys would give it away
       labels:isDrum||currentMode==='notes'?'none':(labelOverride||(prefs.theme==='musicland'?'solfege':level.labels)),
       colorAmt:level.colorAmt,
-      minimap:wide||lesson||level.minimap,
-      start:sproutLesson?sproutStart(view):lesson?prefs.kb.start:mlListen?60:undefined,          // other modes keep wherever the keys are
+      minimap:!centered&&(wide||lesson||level.minimap),
+      start:centered?48:sproutLesson?sproutStart(view):lesson?prefs.kb.start:mlListen?60:undefined,          // other modes keep wherever the keys are
       levelClass:level.id,
       labelFn:isDrum?(m=>{const b=NOTE_BARE[m%12];return DRUM_LABELS[b]||b;}):null,
     };
@@ -1286,7 +1299,7 @@
         keyGeo=null;
         if(!v||!v.auto) rebuildKeyMap();
         // she slid or zoomed the Songs keyboard: remember it (the app scrolling to a note doesn't count)
-        if(lessonKb()&&!(v&&v.auto)){ prefs.kb.start=kb.start; savePrefs(); }
+        if(lessonKb()&&!centeredPiano()&&!(v&&v.auto)){ prefs.kb.start=kb.start; savePrefs(); }
         drawRange();
       }});
       rebuildKeyMap();
@@ -1311,7 +1324,7 @@
     const span=kb.view*(pianoHost.classList.contains('two')?2:1);
     let end=kb.start; for(let i=1;i<span&&end<kb.range[1];i++) end=stepWhite(end,1);
     el.textContent=keyName(kb.start)+' – '+keyName(end);
-    const zin=document.getElementById('pbZoomIn'); if(zin) zin.disabled=sproutLessonKb()&&kb.view<=8;
+    const zin=document.getElementById('pbZoomIn'); if(zin) zin.disabled=centeredPiano()||(sproutLessonKb()&&kb.view<=8);
   }
   function syncPianoBar(){
     document.querySelectorAll('#pbLevel .pb-btn').forEach(b=>b.classList.toggle('sel',b.dataset.level===level.id));
@@ -1319,7 +1332,7 @@
     document.getElementById('pbLabels').textContent=LABEL_ICON[labelOverride||level.labels];
     document.getElementById('pbRows').disabled=sprout;
     document.getElementById('pbRows').classList.toggle('sel',twoRow&&!sprout);
-    document.getElementById('pbZoomOut').disabled=sprout&&!lessonKb();
+    document.getElementById('pbZoomOut').disabled=centeredPiano()||(sprout&&!lessonKb());
     document.getElementById('pbZoomIn').disabled=sprout&&!lessonKb();
   }
   // Chrome only counts touch *pointerup* (not pointerdown) as a user gesture,
@@ -1450,6 +1463,10 @@
     todayCard:()=>today.card(),
     openToday:()=>startToday(),
     busy:()=>echo.active||today.busy,              // Echo / Today own the view: don't redraw the shelf over it
+    onPianoPractice:on=>{
+      pianoPractice=on;
+      if(currentMode==='songs'&&level.id==='sprout') updateKeyLabels();
+    },
     onTogether:on=>{
       togetherWide=on; updateKeyLabels();
       if(on){
