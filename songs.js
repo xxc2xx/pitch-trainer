@@ -503,7 +503,7 @@
           <button class="sg-btn sg-gear" id="sgGear" aria-label="Grown-ups" aria-expanded="false">⚙︎</button>
           </div>
         <div class="sg-kid">
-            <button class="sg-btn" id="sgDemo" title="Hear it and watch the notes">${lab('👂', 'Listen')}</button>
+            <button class="sg-btn" id="sgDemo" title="Hear it and watch the notes">${lab('👂', plain() ? 'Hear song' : 'Listen')}</button>
             <button class="sg-btn go" id="sgTimed" title="The music plays — tap each note as it reaches the line">${lab('🎵', 'Play along')}</button>
             <button class="sg-btn" id="sgWait" title="The next key glows and waits for you">${lab('👆', 'Step by step')}</button></div>
         <details class="sg-grown"><summary>Grown-ups ⋯</summary>
@@ -551,7 +551,13 @@
         <div class="sg-field" id="sgField"><canvas class="sg-canvas" id="sgCanvas"></canvas></div>`;
       // one Stop, below the piano, outside the note field (falling notes)
       stopEl = null;
-      if(d.belowHost){ d.belowHost.innerHTML = '<button class="sg-btn sg-stop" id="sgStop">⏹ Stop</button>'; stopEl = d.belowHost.querySelector('#sgStop'); }
+      if(d.belowHost){
+        d.belowHost.innerHTML = '<button class="sg-btn sg-stop" id="sgStop">⏹ Stop</button>'
+          + (plain() ? '<button class="sg-btn" id="sgPianoQuick">Play on my piano</button>' : '');
+        stopEl = d.belowHost.querySelector('#sgStop');
+        const pianoQuick = d.belowHost.querySelector('#sgPianoQuick');
+        if(pianoQuick) pianoQuick.onclick = startPianoTurn;
+      }
       cueEl = host.querySelector('#sgCueTxt'); pipEl = [...host.querySelectorAll('.sg-cue .pips i')]; cueKey = ''; pipLit = -1;
       canvas = host.querySelector('#sgCanvas'); ctx2 = canvas.getContext('2d'); arrEl = host.querySelector('#sgArr');
       progEl = host.querySelector('#sgProg');
@@ -588,7 +594,10 @@
         setBtns(); sizeCanvas(); pulse(true);
       });
       host.querySelector('#sgRestart').onclick = () => startMode(mode);
-      if(stopEl) stopEl.onclick = () => startMode('wait');
+      if(stopEl) stopEl.onclick = () => {
+        startMode('wait');
+        host.querySelector('#sgWait').focus({preventScroll:true});
+      };
       // Grown-ups: the ⚙︎ in the song header opens the same panel; while it is
       // open the keyboard settings (range, MIDI, ⚙︎ hold) live inside it
       const grown = host.querySelector('details.sg-grown'), gear = host.querySelector('#sgGear');
@@ -818,7 +827,7 @@
       // Falling notes: the field takes the room left above the keyboard, so
       // the hit line, the keys and Stop are on screen together
       if(v === 'fall'){
-        const top = canvas.getBoundingClientRect().top;
+        const top = canvas.getBoundingClientRect().top + window.scrollY;
         const below = d.belowField ? d.belowField(canvas) : 220;
         h = Math.round(Math.max(short ? 110 : window.innerHeight < 720 ? 130 : 170, Math.min(460, window.innerHeight - top - below - 10)));
       }
@@ -835,7 +844,7 @@
       q('#sgWait') && q('#sgWait').classList.toggle('sel', mode === 'wait');
       q('#sgTimed') && q('#sgTimed').classList.toggle('sel', mode === 'timed');
       const fallV = viewOf() === 'fall';    // falling notes: modes keep their names, Stop sits under the piano
-      q('#sgDemo') && (q('#sgDemo').textContent = demo && !fallV ? lab('⏹', 'Stop') : lab('👂', 'Listen'));
+      q('#sgDemo') && (q('#sgDemo').textContent = demo && !fallV ? lab('⏹', 'Stop') : lab('👂', plain() ? 'Hear song' : 'Listen'));
       q('#sgTimed') && (q('#sgTimed').textContent = timed && !fallV ? lab('⏹', 'Stop') : lab('🎵', 'Play along'));
       q('#sgDemo') && q('#sgDemo').classList.toggle('sel', !!demo);
       q('#sgTimed') && q('#sgTimed').classList.toggle('sel', mode === 'timed' && !demo);
@@ -847,7 +856,11 @@
         b.classList.toggle('sel', on); b.setAttribute('aria-pressed', String(on)); b.disabled = busy && !on;
         b.title = busy && !on ? 'Stop first to change the view' : { fall:'Notes fall onto their keys', lane:'Notes slide to the line', score:'The notes on a staff' }[b.dataset.view];
       });
-      stopEl && stopEl.classList.toggle('on', busy);
+      if(stopEl){
+        stopEl.classList.toggle('on', busy);
+        const pianoQuick = d.belowHost.querySelector('#sgPianoQuick');
+        if(pianoQuick) pianoQuick.hidden = busy;
+      }
     }
 
     function stopAll(){
@@ -1262,7 +1275,21 @@
     // on the line (the camera's beat) until she plays it.
     let lastOk = null;
     function fallBeat(beat){ return beat != null ? beat : (camX + camLead() - 70) / ppb(); }
+    function pixelTile(g, x, top, w, h){
+      const left = x - w / 2, right = x + w / 2, bottom = top + h, cut = 4;
+      g.moveTo(left + cut, top);
+      g.lineTo(right - cut, top);
+      g.lineTo(right, top + cut);
+      g.lineTo(right, bottom - cut);
+      g.lineTo(right - cut, bottom);
+      g.lineTo(left + cut, bottom);
+      g.lineTo(left, bottom - cut);
+      g.lineTo(left, top + cut);
+      g.closePath();
+    }
+
     function drawFall(g, W, H, beat){
+      const arcade = plain();
       const P = Math.max(56, Math.min(120, H / 4.2)), hitY = H - 14, b = fallBeat(beat);
       // key columns, cached by the app (no per-frame layout reads)
       const geo = d.keyRects ? d.keyRects(canvas) : null;
@@ -1285,28 +1312,35 @@
         const w = off ? 34 : Math.max(26, Math.min(c.w - 6, 96)) * (cur ? pulseK : 1);
         const fill = MC.colorOf(n.m);
         g.globalAlpha = done ? (verdict === 'miss' ? .18 : .3) : 1;
-        if(cur){ g.shadowColor = fill; g.shadowBlur = 22; }
+        if(cur && !arcade){ g.shadowColor = fill; g.shadowBlur = 22; }
         g.fillStyle = fill; g.beginPath();
-        g.roundRect ? g.roundRect(x - w / 2, top, w, hgt, 9) : g.rect(x - w / 2, top, w, hgt); g.fill();
+        if(arcade) pixelTile(g, x, top, w, hgt);
+        else if(g.roundRect) g.roundRect(x - w / 2, top, w, hgt, 9);
+        else g.rect(x - w / 2, top, w, hgt);
+        g.fill();
         g.shadowBlur = 0;
-        g.lineWidth = cur ? 4 : 2.5; g.strokeStyle = cur ? '#ffffff' : 'rgba(20,18,30,.85)'; g.stroke();
-        if(cur){ g.lineWidth = 2; g.strokeStyle = 'rgba(20,18,30,.9)'; g.beginPath();
+        g.lineWidth = cur ? (arcade ? 2 : 4) : 2.5;
+        g.strokeStyle = cur ? '#ffffff' : 'rgba(20,18,30,.85)'; g.stroke();
+        if(cur && !arcade){ g.lineWidth = 2; g.strokeStyle = 'rgba(20,18,30,.9)'; g.beginPath();
           g.roundRect ? g.roundRect(x - w / 2 - 4, top - 4, w + 8, hgt + 8, 12) : g.rect(x - w / 2 - 4, top - 4, w + 8, hgt + 8); g.stroke(); }
         // octave shape + name, never colour alone
         if(!off && hgt >= 26){
           const dark = [0, 7, 9, 11, 10, 8].includes(MC.pc(n.m));
           g.fillStyle = dark ? '#ffffff' : '#14121e';
-          shapePath(g, MC.shapeOf(n.m), x, bottom - 13, 6); g.fill();
-          if(labels !== 'none' && hgt >= 44){
-            g.font = 'bold 14px sans-serif'; g.textAlign = 'center';
-            g.fillText(labels === 'letter' ? MC.label(n.m, 'letter') : MC.label(n.m, 'solfege'), x, bottom - 26);
+          const showName = labels !== 'none' && (arcade || hgt >= 44);
+          shapePath(g, MC.shapeOf(n.m), x, bottom - (arcade ? 7 : 13), arcade ? 4 : 6); g.fill();
+          if(showName){
+            g.font = arcade ? 'bold 16px Pixelify, monospace' : 'bold 14px sans-serif';
+            g.textAlign = 'center';
+            g.fillText(MC.label(n.m, labels === 'letter' ? 'letter' : 'solfege'), x,
+              arcade ? top + (hgt + 4) / 2 : bottom - 26, w - 4);
           }
         }
         if(off){ g.fillStyle = '#14121e'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.fillText(n.m < lo ? '◀' : '▶', x, top + hgt / 2 + 6); }
         g.globalAlpha = 1;
       });
       // the hit line
-      g.strokeStyle = pal().now; g.lineWidth = 5; g.shadowColor = pal().now; g.shadowBlur = 12;
+      g.strokeStyle = pal().now; g.lineWidth = arcade ? 3 : 5; g.shadowColor = pal().now; g.shadowBlur = arcade ? 4 : 12;
       g.beginPath(); g.moveTo(4, hitY); g.lineTo(W - 4, hitY); g.stroke(); g.shadowBlur = 0;
       // gentle confirmation at the key she just got right
       if(lastOk && performance.now() - lastOk.at < 450){

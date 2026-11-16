@@ -31,13 +31,10 @@
       --pv2-shadow:0 6px 18px rgba(22,48,91,.18);
       color-scheme:light;
     }
-    /* Musicland — ported from Codex's Musicland component pack (2026-11-13,
-       musicland.css). Its rendered screens are the visual target; the app's own
-       controllers, canvas, piano and inputs are styled in place, not replaced.
-       Pixelify Sans is self-hosted (assets/pixelify-OFL.txt). */
+    /* Sunset Stage uses the original artwork and the existing instrument surfaces. */
     @font-face{font-family:Pixelify;src:url(assets/pixelify.woff2) format("woff2");font-display:swap;font-weight:400 700;}
     :root[data-theme="musicland"]{
-      --page:#11183F;--stage:#171F51;--surface:#171F51;--surface-2:#222E65;--line:#455789;--line-strong:#8396D0;
+      --page:#19265E;--stage:#131C50;--surface:#1B285E;--surface-2:#263674;--line:#364B91;--line-strong:#879BDB;
       --text:#FFF7DF;--text-2:#C5D1F8;--text-3:#AAB5DC;--accent:#FFD067;--sel:#FFD067;--on-sel:#11183F;
       --primary:#FFD067;--on-primary:#11183F;--gold:#FFD067;--staff:#FFF1CE;--fade:#C5D1F8;--hit:#5EE7E3;
       --chord:#FFD067;--now:#5EE7E3;--today-bg:transparent;--cream:#FFF1CE;
@@ -45,14 +42,20 @@
       --pv2-shadow:none;
       color-scheme:dark;
     }
-    html[data-theme="musicland"]{background:#194858;}
-    [data-theme="musicland"] body{width:min(100%,1100px);max-width:1100px;margin:0 auto;justify-content:flex-start;align-items:stretch;
-      background:var(--page);padding:0 clamp(12px,3.4vw,36px) 24px;gap:12px;font:500 16px/1.35 system-ui,sans-serif;}
+    html[data-theme="musicland"]{background:#143A5C;}
+    [data-theme="musicland"] body{
+      --scene-gutter:clamp(6px,2.4vw,24px);
+      width:min(100%,1180px);max-width:1180px;margin:0 auto;justify-content:flex-start;align-items:stretch;
+      background:linear-gradient(#216385,#1C3979);padding:0 var(--scene-gutter) 24px;
+      gap:12px;font:500 16px/1.35 system-ui,sans-serif;
+    }
     [data-theme="musicland"] :focus-visible{outline:3px solid var(--now);outline-offset:2px;}
     #sunsetBanner{display:none;}
-    [data-theme="musicland"] #sunsetBanner{display:block;position:relative;flex:none;height:clamp(88px,14vw,150px);
-      margin:0 calc(-1 * clamp(12px,3.4vw,36px));background:#403DB2 url(assets/sunset.webp) center 67%/cover no-repeat;}
-    #sunsetBanner img{position:absolute;right:10%;bottom:10px;width:clamp(48px,7vw,80px);image-rendering:pixelated;}
+    [data-theme="musicland"] #sunsetBanner{
+      display:block;flex:none;height:clamp(96px,16vw,192px);margin-inline:calc(-1 * var(--scene-gutter));
+      background:#403DB2 url(assets/sunset-stage-banner.webp) center bottom / 100% 100% no-repeat;
+      image-rendering:pixelated;
+    }
     [data-theme="musicland"] #headerRow{width:100%;min-height:63px;justify-content:space-between;flex-wrap:nowrap;gap:12px;padding-block:8px;border-bottom:1px solid var(--line-strong);}
     [data-theme="musicland"] h1{font-family:Pixelify,ui-monospace,monospace;font-weight:700;font-size:clamp(1.35rem,4vw,2.15rem);letter-spacing:.015em;color:var(--text);}
     [data-theme="musicland"] #avatarBadge,[data-theme="musicland"] #storyAccent{display:none !important;}
@@ -155,32 +158,87 @@
     /* screens drawn without a keyboard: the Songs list and the Notes menu */
     [data-theme="musicland"] body.mode-songs:not(:has(#songsView.sg-open)) :is(#pianoBar,#pianoHost,#instBar),
     [data-theme="musicland"] body[data-tab="notes"]:has(.nt-menu) :is(#pianoBar,#pianoHost,#instBar){display:none !important;}
-    /* Songs play: smaller banner, ‹ title ⚙︎, field into keys, Stop, sunset footer */
-    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview){gap:0;padding-bottom:0;}
-    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetBanner{height:clamp(65px,14svh,130px);}
+    /* Songs arcade panel. The field and piano share the same horizontal inset. */
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open){gap:0;padding-bottom:0;}
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #sunsetBanner{height:clamp(92px,19svh,170px);}
+    [data-theme="musicland"] #songsView.sg-open,
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #pianoArea{
+      --panel-inset:clamp(4px,1.1vw,14px);
+      width:100%;max-width:none;padding-inline:var(--panel-inset);
+      border-inline:2px solid #0F193F;background:var(--page);
+      box-shadow:inset 1px 0 var(--line-strong),inset -1px 0 var(--line-strong);
+    }
+    [data-theme="musicland"] #songsView.sg-open{
+      border-top:2px solid #0F193F;border-radius:10px 10px 0 0;
+      box-shadow:inset 0 1px var(--line-strong),inset 1px 0 var(--line-strong),inset -1px 0 var(--line-strong);
+      gap:0;
+    }
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #pianoArea{border-radius:0 0 10px 10px;}
     [data-theme="musicland"] #songsView.sg-open .sg-gear{display:inline-flex;}
     [data-theme="musicland"] #songsView.sg-open details.sg-grown>summary{display:none;}
-    [data-theme="musicland"] #songsView.sg-open .sg-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;min-height:63px;border-bottom:1px solid var(--line-strong);}
-    [data-theme="musicland"] #songsView.sg-open .sg-top .t{text-align:left;font:700 clamp(1.35rem,4vw,2.15rem) Pixelify,ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    [data-theme="musicland"] #songsView.sg-fallview .sg-kid{gap:7px;margin-block:8px;}
-    [data-theme="musicland"] #songsView.sg-fallview .sg-cue{min-height:39px;padding:4px 2px;border-top:1px solid var(--line);}
-    [data-theme="musicland"] #songsView.sg-fallview .sg-cue b{font:700 clamp(1.1rem,3vw,1.6rem) Pixelify,ui-monospace,monospace;}
-    [data-theme="musicland"] #songsView.sg-fallview .sg-canvas{border:1px solid var(--line-strong);border-bottom:none;border-radius:5px 5px 0 0;}
-    #sunsetFooter{display:none;}
-    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetFooter{display:block;height:clamp(28px,6svh,50px);
-      margin:0 calc(-1 * clamp(12px,3.4vw,36px));background:url(assets/sunset.webp) center 100%/cover no-repeat;}
-    @media(max-width:620px){
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview){padding-inline:8px;}
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) :is(#sunsetBanner,#sunsetFooter){margin-inline:-8px;}
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetBanner{height:clamp(58px,11svh,94px);}
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetBanner img{width:48px;bottom:5px;}
-      [data-theme="musicland"] #songsView.sg-open .sg-top{min-height:54px;gap:6px;}
-      [data-theme="musicland"] #songsView.sg-fallview .sg-kid{gap:4px;}
-      [data-theme="musicland"] #songsView.sg-fallview .sg-kid .sg-btn{font-size:clamp(.72rem,3.6vw,.92rem);padding-inline:4px;}
+    [data-theme="musicland"] #songsView.sg-open .sg-top{
+      display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(9px,2vw,28px);
+      min-height:clamp(52px,7svh,68px);align-items:center;border-bottom:2px solid var(--line-strong);
     }
-    @media(max-height:710px){
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetBanner{height:55px;}
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetFooter{height:25px;}
+    [data-theme="musicland"] #songsView.sg-open .sg-top .t{
+      display:block;text-align:left;font:700 clamp(1.3rem,5.6vw,2.6rem)/1.02 Pixelify,ui-monospace,monospace;
+      overflow-wrap:anywhere;padding-block:5px;
+    }
+    [data-theme="musicland"] #songsView.sg-open :is(#sgBack,#sgGear){
+      display:grid;place-items:center;min-width:44px;min-height:44px;padding:2px 8px;
+      background:var(--cream);color:var(--on-sel);border:2px solid #101941;border-radius:8px 4px;
+      box-shadow:inset 0 -3px #D8CCA8;font-size:1.45rem;line-height:1;
+    }
+    [data-theme="musicland"] #songsView.sg-open .sg-kid{gap:5px;padding-block:7px;margin:0;}
+    [data-theme="musicland"] #songsView.sg-open .sg-kid .sg-btn,
+    [data-theme="musicland"] #songsBelow .sg-btn,
+    [data-theme="musicland"] .sg-piano-actions .sg-btn{
+      font:700 clamp(.88rem,3.8vw,1.14rem)/1.1 Pixelify,ui-monospace,monospace;
+      min-height:44px;border-radius:7px 3px;box-shadow:inset 0 -2px #0F193F;
+    }
+    [data-theme="musicland"] #songsView.sg-fallview .sg-cue{
+      min-height:35px;padding:3px 8px;border-block:2px solid var(--line-strong);
+      justify-content:space-between;
+    }
+    [data-theme="musicland"] #songsView.sg-fallview .sg-cue b{
+      font:700 clamp(1.05rem,4vw,1.45rem)/1 Pixelify,ui-monospace,monospace;
+    }
+    [data-theme="musicland"] #songsView.sg-fallview .sg-canvas{border-radius:0;border-inline-color:var(--line);border-block:0;}
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #pianoHost{
+      margin-top:0;padding-top:5px;border-top:2px solid var(--line-strong);
+    }
+    [data-theme="musicland"] .pv2-w{border-radius:0 0 5px 5px;box-shadow:inset 0 -4px #D6C8A5,0 4px #0F193F;}
+    #sunsetFooter{display:none;}
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #sunsetFooter{
+      display:block;flex:none;height:clamp(36px,8svh,66px);
+      margin-inline:calc(-1 * var(--scene-gutter));
+      background:url(assets/sunset-stage-footer.webp) center bottom / 100% 100% no-repeat;
+      image-rendering:pixelated;
+    }
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #songsBelow{
+      display:grid;justify-items:center;padding-block:8px;
+    }
+    [data-theme="musicland"] #songsBelow .sg-btn{grid-area:1/1;}
+    @media(max-height:720px){
+      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #sunsetBanner{height:clamp(68px,14svh,110px);}
+      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #sunsetFooter{height:clamp(30px,6svh,44px);}
+    }
+    @media(max-width:620px){
+      [data-theme="musicland"] #sunsetBanner{
+        background-image:url(assets/sunset-stage-phone.webp);
+      }
+      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #sunsetBanner{
+        height:clamp(92px,31vw,136px);
+      }
+    }
+    @media(max-width:620px) and (max-height:720px){
+      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open) #sunsetBanner{
+        height:clamp(86px,24vw,110px);
+      }
+    }
+    @media(min-width:760px) {
+      [data-theme="musicland"] #songsView.sg-fallview .sg-kid{width:min(100%,590px);align-self:center;}
+      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #pianoHost{--pv2-h:clamp(112px,17svh,172px);}
     }
     body.mode-songs:has(#songsView.sg-open.sg-fallview) #pianoHost{--pv2-h:clamp(108px,18svh,153px);}
     @media(min-width:621px){body.mode-songs:has(#songsView.sg-open.sg-fallview) #pianoHost{--pv2-h:clamp(120px,22svh,200px);}}
@@ -194,19 +252,43 @@
     #pianoBar.in-grown{display:flex;margin-top:8px;}
     #songsBelow{display:none;justify-content:center;padding:4px 0 2px;}
     body.mode-songs:has(#songsView.sg-open.sg-fallview) #songsBelow{display:flex;}
-    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-piano-mode) {
-      gap:0;padding-bottom:0;
-    }
     body.mode-songs:has(#songsView.sg-piano-mode) :is(#headerRow,#songsBelow,#pianoHost .pv2-mini),
     body.mode-songs:has(#songsView.sg-piano-mode) #pianoBar:not(.in-grown){display:none !important;}
-    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-piano-mode) #sunsetBanner{height:clamp(54px,11svh,105px);}
-    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-piano-mode) #sunsetBanner img{width:clamp(38px,8svh,64px);}
     body.mode-songs:has(#songsView.sg-piano-mode) #pianoHost{
-      --pv2-h:clamp(66px,13svh,104px);margin-top:0;
+      --pv2-h:clamp(82px,16svh,135px);margin-top:0;
     }
-    @media(prefers-reduced-motion:no-preference){
-      body.mode-songs:has(#songsView.sg-piano-mode) #sunsetBanner img{transition:transform .15s ease;}
-      body.mode-songs:has(#songsView.sg-piano-mode .sg-piano-message[data-state="correct"]) #sunsetBanner img{transform:translateY(-5px);}
+    [data-theme="musicland"] #songsView.sg-piano-mode :is(.sg-kid,.sg-cue){display:none;}
+    [data-theme="musicland"] #songsView.sg-piano-mode .sg-piano-practice{
+      gap:0;grid-template-columns:minmax(0,1fr) auto;
+    }
+    [data-theme="musicland"] .sg-piano-bar{
+      grid-column:1/-1;padding:6px 2px;border-bottom:2px solid var(--line-strong);
+    }
+    [data-theme="musicland"] .sg-piano-message{
+      text-align:left;align-content:center;margin:4px 0;padding-inline:6px;min-height:38px;
+      font:700 clamp(1rem,4vw,1.4rem)/1.12 Pixelify,ui-monospace,monospace;
+    }
+    [data-theme="musicland"] .sg-piano-count{padding-inline:6px;}
+    [data-theme="musicland"] .sg-piano-targets{
+      grid-column:1/-1;align-items:center;min-height:clamp(146px,31svh,280px);
+      border-radius:0;border-top:2px solid var(--line-strong);border-bottom:3px solid var(--now);
+      background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 12.5%),var(--stage);
+    }
+    [data-theme="musicland"] .sg-piano-note{
+      --tile:color-mix(in srgb,var(--c) 64%,var(--cream));
+      background:var(--tile);color:var(--on-sel);border-color:var(--c);border-radius:8px 4px;
+      box-shadow:inset 0 -5px color-mix(in srgb,var(--c) 70%,#10183D),0 4px #10183D;
+      padding:10px 14px;
+    }
+    [data-theme="musicland"] .sg-piano-note .sg-oct{
+      background:#10183D;width:14px;height:14px;
+    }
+    [data-theme="musicland"] .sg-piano-note.next{align-self:center;color:var(--text);background:var(--stage);box-shadow:none;margin-bottom:0;}
+    [data-theme="musicland"] .sg-piano-note.next .sg-oct{background:var(--c);}
+    [data-theme="musicland"] [data-piano-action="again"]{grid-column:1/-1;justify-self:center;margin-block:8px;}
+    @media(max-width:460px){
+      [data-theme="musicland"] .sg-piano-input{font-size:.76rem;}
+      [data-theme="musicland"] .sg-piano-actions .sg-btn{font-size:.86rem;padding-inline:5px;}
     }
     [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #headerRow{display:none !important;}
     @media(max-height:760px),(max-width:600px){
@@ -583,7 +665,7 @@
     </div>
   </div>
 
-  <div id="sunsetBanner" aria-hidden="true"><img src="assets/bunny.png" alt=""></div>
+  <div id="sunsetBanner" aria-hidden="true"></div>
   <div id="headerRow">
     <h1>🎵 Pitch Trainer</h1>
     <img id="avatarBadge" alt="Your avatar">
@@ -817,8 +899,8 @@
     </div>
     <div id="pianoHost"></div>
     <div id="songsBelow"></div>
-    <div id="sunsetFooter" aria-hidden="true"></div>
   </div>
+  <div id="sunsetFooter" aria-hidden="true"></div>
 
   <div id="controls">
     <button class="btn btn-start" id="startBtn">🎤 Start</button>
@@ -1090,9 +1172,10 @@
     let p=null; try{ p=JSON.parse(localStorage.getItem(PREFS_KEY)); }catch(e){}
     p=p&&typeof p==='object'?p:{};
     const k=p.kb&&typeof p.kb==='object'?p.kb:{};
+    const theme=['studio','storybook','musicland'].includes(p.theme)?p.theme:'musicland';
     return {
-      view:['fall','lane','score'].includes(p.view)?p.view:'lane',        // Rhythm lane by default
-      theme:['studio','storybook','musicland'].includes(p.theme)?p.theme:'studio',
+      view:['fall','lane','score'].includes(p.view)?p.view:theme==='musicland'?'fall':'lane',
+      theme,
       kb:{ start:Number.isInteger(k.start)&&k.start>=21&&k.start<=108?k.start:55,     // G3…
            view:Number.isInteger(k.view)&&k.view>=5&&k.view<=36?k.view:8 },          // …to G4: 8 white keys
     };
