@@ -194,6 +194,20 @@
     #pianoBar.in-grown{display:flex;margin-top:8px;}
     #songsBelow{display:none;justify-content:center;padding:4px 0 2px;}
     body.mode-songs:has(#songsView.sg-open.sg-fallview) #songsBelow{display:flex;}
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-piano-mode) {
+      gap:0;padding-bottom:0;
+    }
+    body.mode-songs:has(#songsView.sg-piano-mode) :is(#headerRow,#songsBelow,#pianoHost .pv2-mini),
+    body.mode-songs:has(#songsView.sg-piano-mode) #pianoBar:not(.in-grown){display:none !important;}
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-piano-mode) #sunsetBanner{height:clamp(54px,11svh,105px);}
+    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-piano-mode) #sunsetBanner img{width:clamp(38px,8svh,64px);}
+    body.mode-songs:has(#songsView.sg-piano-mode) #pianoHost{
+      --pv2-h:clamp(66px,13svh,104px);margin-top:0;
+    }
+    @media(prefers-reduced-motion:no-preference){
+      body.mode-songs:has(#songsView.sg-piano-mode) #sunsetBanner img{transition:transform .15s ease;}
+      body.mode-songs:has(#songsView.sg-piano-mode .sg-piano-message[data-state="correct"]) #sunsetBanner img{transform:translateY(-5px);}
+    }
     [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #headerRow{display:none !important;}
     @media(max-height:760px),(max-width:600px){
       body.mode-songs:has(#songsView.sg-open.sg-fallview) #headerRow,
@@ -1249,6 +1263,7 @@
   const pianoMode=()=>currentMode==='keys'||currentMode==='songs'||currentMode==='notes';
   function onPianoDown(m){
     if(!pianoMode()) return;
+    if(currentMode==='songs'&&songs.pianoMicActive) return;
     if(isDadInput()){ const ac=ensureKbCtx(); Sound.use(ac); Sound.noteOnAs('parent',m,85); return; }
     const ac=ensureKbCtx(), bare=NOTE_BARE[m%12], oct=MC.octaveOf(m);
     const go=()=>playKeyNote(bare,MC.midiToFreq(m),oct);

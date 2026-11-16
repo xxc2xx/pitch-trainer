@@ -96,6 +96,27 @@
   .sg-cue b em{font-style:normal;color:var(--gold);}
   .sg-oct{display:inline-block;width:18px;height:18px;margin-left:10px;vertical-align:-2px;background:var(--c);}
   .sg-oct.circle{border-radius:50%;} .sg-oct.square{border-radius:3px;} .sg-oct.triangle{clip-path:polygon(50% 4%,100% 96%,0 96%);}
+  .sg-piano-practice{display:none;}
+  #songsView.sg-piano-mode .sg-piano-practice{display:grid;gap:10px;}
+  #songsView.sg-piano-mode :is(.sg-kid,.sg-cue,.sg-field,.sg-prog,.sg-media,.sg-arr){display:none;}
+  #songsView.sg-piano-mode details.sg-grown .sg-ctrl{display:none;}
+  .sg-piano-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;}
+  .sg-piano-bar button{min-height:44px;}
+  .sg-piano-input{color:var(--text-2);font-size:.9rem;}
+  .sg-piano-targets{display:flex;justify-content:center;align-items:end;gap:clamp(14px,4vw,42px);
+    min-height:clamp(156px,30svh,280px);padding:16px;border:1px solid var(--line-strong);
+    border-bottom:3px solid var(--now);border-radius:6px 6px 0 0;background:var(--stage);}
+  .sg-piano-note{display:grid;justify-items:center;align-content:center;gap:8px;min-width:clamp(83px,14vw,168px);
+    min-height:clamp(80px,18svh,150px);padding:8px;color:var(--text);border:2px solid var(--c,var(--line-strong));
+    border-radius:8px;font:700 clamp(2rem,7vw,5.25rem)/1 Pixelify,ui-monospace,monospace;}
+  .sg-piano-note.next{min-width:0;min-height:0;margin-bottom:8px;font-size:clamp(1.2rem,3.4vw,2.5rem);}
+  .sg-piano-note .sg-oct{margin-left:0;}
+  .sg-piano-message{min-height:1.5em;color:var(--text);text-align:center;}
+  .sg-piano-message[data-state="correct"]{color:var(--now);}
+  .sg-piano-count{display:flex;gap:6px;align-items:center;}
+  .sg-piano-count i{width:12px;height:12px;border:1px solid var(--line-strong);border-radius:2px;}
+  .sg-piano-count i[data-done]{background:var(--now);}
+  .sg-piano-actions{display:flex;align-items:center;gap:6px;}
   .sg-cue .pips{margin-left:auto;display:grid;grid-auto-flow:column;gap:3px;}
   .sg-cue .pips i{width:clamp(9px,2vw,15px);height:14px;border:1px solid var(--line-strong);border-radius:2px;}
   .sg-cue .pips i[data-lit]{background:var(--now);border-color:var(--now);}
@@ -224,6 +245,142 @@
     let runStart = 0;             // performance.now() when the run began (practice log)
     let onDone = null;            // set by songs.play(): a lesson path takes the result instead of the shelf
     let mediaReady = Promise.resolve(), mediaLoading = false;
+    let pianoTurn = null, pianoPane = null;
+
+    function endPianoInput(){
+      if(!pianoTurn) return;
+      pianoTurn.inputVersion++;
+      pianoTurn.input?.stop();
+      pianoTurn.input = null;
+      if(pianoTurn.source === 'mic') pianoTurn.source = 'off';
+    }
+
+    function closePianoTurn(){
+      if(!pianoTurn) return;
+      endPianoInput();
+      cancelAnimationFrame(pianoTurn.guideFrame);
+      if(pianoTurn.guideTag) d.cancelNotes?.(pianoTurn.guideTag);
+      pianoTurn = null;
+      host.classList.remove('sg-piano-mode');
+      const entry = host.querySelector('#sgPianoMode');
+      if(entry) entry.textContent = 'Play on my piano';
+    }
+
+    function pianoNote(m, cue, next = false){
+      const pitch = MC.colorOf(m);
+      const octave = MC.octaveOf(m);
+      const name = MC.label(m, 'solfege');
+      return `<span class="sg-piano-note${next ? ' next' : ''}" style="--c:${pitch}" role="img" aria-label="${cue} ${name} ${octave}">${name}<i class="sg-oct ${MC.shapeOf(m)}" aria-hidden="true"></i></span>`;
+    }
+
+    function drawPianoTurn(){
+      const turn = pianoTurn;
+      const displayIndex = turn.guiding ? turn.guideIndex : turn.index;
+      const note = turn.notes[displayIndex];
+      const next = turn.notes[displayIndex + 1];
+      const target = pianoPane.querySelector('.sg-piano-targets');
+      target.innerHTML = note ? pianoNote(note.m, turn.guiding ? 'Hear' : 'Play') + (next ? pianoNote(next.m, 'Next', true) : '')
+        : '<strong>' + (turn.blocked ? 'Choose another phrase' : 'Phrase complete') + '</strong>';
+      pianoPane.querySelector('.sg-piano-input').textContent = turn.source === 'mic' ? 'Piano microphone' : turn.source === 'keys' ? 'Keyboard input' : 'Microphone off';
+      const progress = pianoPane.querySelector('.sg-piano-count');
+      progress.setAttribute('aria-valuemax', turn.notes.length);
+      progress.setAttribute('aria-valuenow', turn.index);
+      progress.innerHTML = turn.notes.map((_, i) => `<i aria-hidden="true"${i < turn.index ? ' data-done' : ''}></i>`).join('');
+      pianoPane.querySelector('[data-piano-action="hear"]').disabled = turn.guiding || turn.blocked;
+      const replay = pianoPane.querySelector('[data-piano-action="again"]');
+      replay.hidden = !!note || turn.blocked || turn.guiding;
+      const mic = host.querySelector('#sgPianoMic');
+      if(mic) mic.setAttribute('aria-pressed', String(turn.source === 'mic'));
+      host.querySelector('#sgPianoMode').textContent = 'Use keyboard input';
+      d.getKb()?.setTarget(note?.m ?? null);
+    }
+
+    function pianoMessage(text, state = ''){
+      const message = pianoPane.querySelector('.sg-piano-message');
+      message.textContent = text;
+      message.dataset.state = state;
+    }
+
+    function startPianoTurn(){
+      if(pianoTurn) return;
+      stopAll(); stopSing(); pulse(false);
+      const original = MC.skyline(take.notes);
+      const section = take.section;
+      const phraseNotes = (partOnly ? original.filter(n => n.t >= section.from - 1e-6 && n.t < section.to) : original).slice(0, 4);
+      const [low, high] = d.getLevel().range;
+      const blocked = !phraseNotes.length || phraseNotes.some(n => n.m < low || n.m > high);
+      pianoTurn = { notes: blocked ? [] : phraseNotes, index: 0, blocked, guiding: false, input: null, inputVersion: 0, source: 'keys' };
+      host.classList.add('sg-piano-mode');
+      const grown = host.querySelector('details.sg-grown');
+      grown.open = false;
+      drawPianoTurn();
+      pianoMessage(blocked ? 'Choose a phrase in this level’s range in Grown-ups.' : 'Play the highlighted note on your piano.');
+      pianoPane.querySelector('.sg-piano-targets').focus({preventScroll:true});
+    }
+
+    function acceptPianoNote(m){
+      const turn = pianoTurn;
+      const expected = turn?.notes[turn.index]?.m;
+      if(expected == null || turn.guiding || !Number.isInteger(m)) return;
+      if(m !== expected){
+        pianoMessage('Try the highlighted note.', 'retry');
+        return;
+      }
+      turn.index++;
+      if(turn.index === turn.notes.length) endPianoInput();
+      drawPianoTurn();
+      pianoMessage(turn.index === turn.notes.length ? '✓ You played the phrase!' : '✓ Right note', 'correct');
+    }
+
+    async function startPianoMic(){
+      const turn = pianoTurn;
+      if(!turn || turn.blocked || turn.guiding || turn.index === turn.notes.length || !d.startPianoInput) return;
+      endPianoInput();
+      turn.source = 'off';
+      const version = turn.inputVersion;
+      drawPianoTurn(); pianoMessage('Starting microphone…');
+      try{
+        const input = await d.startPianoInput({
+          onNote: event => { if(pianoTurn === turn && turn.inputVersion === version && turn.source === 'mic') acceptPianoNote(event.midi); },
+          onSilence: () => { if(pianoTurn === turn && turn.inputVersion === version && turn.source === 'mic') pianoMessage('Listening for your piano…'); }
+        });
+        if(pianoTurn !== turn || turn.inputVersion !== version){ input.stop(); return; }
+        turn.input = input; turn.source = 'mic';
+        drawPianoTurn(); pianoMessage('Listening for your piano…');
+      }catch(e){
+        if(pianoTurn === turn && turn.inputVersion === version) pianoMessage('Microphone unavailable. Try again in Grown-ups.');
+      }
+    }
+
+    function hearPianoPhrase(){
+      const turn = pianoTurn;
+      if(!turn || turn.blocked || turn.guiding) return;
+      endPianoInput();
+      turn.guiding = true; turn.guideIndex = 0;
+      drawPianoTurn(); pianoMessage('Listen to the phrase.');
+      const ac = d.audio(), secondsPerBeat = 60 / bpm;
+      const origin = turn.notes[0].t, tag = 'piano-guide' + (++runSeq);
+      const start = ac.currentTime + .08;
+      turn.guideTag = tag;
+      for(const note of turn.notes){
+        d.playNote(ac, note.m, start + (note.t - origin) * secondsPerBeat, note.d * secondsPerBeat, { vel: 85, tag });
+      }
+      const lastEnd = Math.max(...turn.notes.map(n => n.t - origin + n.d));
+      const updateGuide = () => {
+        const elapsed = ac.currentTime - start;
+        if(elapsed < lastEnd * secondsPerBeat + .25){
+          let index = 0;
+          while(index + 1 < turn.notes.length && (turn.notes[index + 1].t - origin) * secondsPerBeat <= elapsed) index++;
+          if(index !== turn.guideIndex){ turn.guideIndex = index; drawPianoTurn(); }
+          turn.guideFrame = requestAnimationFrame(updateGuide);
+          return;
+        }
+        turn.guiding = false; turn.guideTag = null; turn.index = 0;
+        drawPianoTurn();
+        pianoMessage(turn.source === 'off' ? 'Start the microphone again in Grown-ups.' : 'Your turn. Play the highlighted note.');
+      };
+      turn.guideFrame = requestAnimationFrame(updateGuide);
+    }
 
     // ── Shelf ───────────────────────────────────────────────────────────
     function card(t, deletable){
@@ -244,6 +401,7 @@
     }
     let shelfTakes = new Map();
     async function renderShelf(){
+      closePianoTurn();
       host.classList.remove('sg-open', 'sg-fallview');
       if(d.kbSettings) d.kbSettings(null);
       if(d.belowHost) d.belowHost.innerHTML = '';
@@ -316,6 +474,7 @@
 
     // ── Player ──────────────────────────────────────────────────────────
     function open(t){
+      closePianoTurn();
       stopAll(); stopSing();             // a refresh mid-song must not leave the old clock, notes or media running
       take = t;
       const level = d.getLevel();
@@ -348,6 +507,8 @@
             <button class="sg-btn go" id="sgTimed" title="The music plays — tap each note as it reaches the line">${lab('🎵', 'Play along')}</button>
             <button class="sg-btn" id="sgWait" title="The next key glows and waits for you">${lab('👆', 'Step by step')}</button></div>
         <details class="sg-grown"><summary>Grown-ups ⋯</summary>
+          ${plain() ? `<div class="sg-piano-settings"><button class="sg-btn" id="sgPianoMode">Play on my piano</button>
+            ${d.startPianoInput ? '<button class="sg-btn" id="sgPianoMic" aria-pressed="false">Start piano microphone</button>' : '<p>Piano microphone setup is unavailable in this preview.</p>'}</div>` : ''}
           <div class="sg-ctrl">
             ${d.mic ? '<button class="sg-btn" id="sgSing">🎤 Sing it</button>' : ''}
             <button class="sg-btn" id="sgTogether" title="Her keyboard plays the tune — the screen keyboard is Dad's chords">👨‍👧 Together</button>
@@ -377,6 +538,16 @@
         <div class="sg-prog"><i id="sgProg"></i></div>
         <div id="sgMedia" class="sg-media"></div>
         <div class="sg-cue" aria-live="polite"><b id="sgCueTxt"></b><span class="pips" role="progressbar" aria-label="Song progress">${'<i></i>'.repeat(8)}</span></div>
+        <section class="sg-piano-practice" aria-label="Play on my piano">
+          <div class="sg-piano-bar"><span class="sg-piano-input"></span><div class="sg-piano-actions">
+            <button class="sg-btn" data-piano-action="hear">Hear phrase</button>
+            <button class="sg-btn" data-piano-action="exit">Exit piano practice</button>
+          </div></div>
+          <div class="sg-piano-message" role="status"></div>
+          <div class="sg-piano-count" role="progressbar" aria-label="Phrase progress" aria-valuemin="0"></div>
+          <div class="sg-piano-targets" role="group" aria-label="Piano notes" aria-live="polite" tabindex="-1"></div>
+          <button class="sg-btn go" data-piano-action="again" hidden>Play phrase again</button>
+        </section>
         <div class="sg-field" id="sgField"><canvas class="sg-canvas" id="sgCanvas"></canvas></div>`;
       // one Stop, below the piano, outside the note field (falling notes)
       stopEl = null;
@@ -385,6 +556,30 @@
       canvas = host.querySelector('#sgCanvas'); ctx2 = canvas.getContext('2d'); arrEl = host.querySelector('#sgArr');
       progEl = host.querySelector('#sgProg');
       host.querySelector('#sgBack').onclick = renderShelf;
+      pianoPane = host.querySelector('.sg-piano-practice');
+      const pianoModeButton = host.querySelector('#sgPianoMode');
+      if(pianoModeButton) pianoModeButton.onclick = () => {
+        if(!pianoTurn){ startPianoTurn(); return; }
+        endPianoInput();
+        pianoTurn.source = 'keys';
+        host.querySelector('details.sg-grown').open = false;
+        drawPianoTurn();
+        if(!pianoTurn.blocked && !pianoTurn.guiding && pianoTurn.index < pianoTurn.notes.length){
+          pianoMessage('Play the highlighted note on your piano.');
+        }
+        pianoPane.querySelector('.sg-piano-targets').focus({preventScroll:true});
+      };
+      const pianoMic = host.querySelector('#sgPianoMic');
+      if(pianoMic) pianoMic.onclick = () => { startPianoTurn(); void startPianoMic(); };
+      pianoPane.querySelector('[data-piano-action="hear"]').onclick = hearPianoPhrase;
+      pianoPane.querySelector('[data-piano-action="exit"]').onclick = () => {
+        closePianoTurn(); sizeCanvas(); pulse(true); startMode('wait');
+        host.querySelector('#sgWait').focus({preventScroll:true});
+      };
+      pianoPane.querySelector('[data-piano-action="again"]').onclick = () => {
+        pianoTurn.index = 0; drawPianoTurn(); pianoMessage(pianoTurn.source === 'off' ? 'Start the microphone again in Grown-ups.' : 'Play the highlighted note on your piano.');
+        pianoPane.querySelector('.sg-piano-targets').focus({preventScroll:true});
+      };
       // switching view keeps the song, place, tempo and results — only the
       // drawing changes; not mid-run (Stop first) so the performance stays put
       host.querySelectorAll('.sg-views .sg-btn').forEach(b => b.onclick = () => {
@@ -611,7 +806,7 @@
     const PAL0 = { stage: '#06050f', staff: '#2c2c52', line: '#3a3a66', line2: '#4a4a78', grid: '#2a2a50', text: '#ffffff', text2: '#9a9ac0', clef: '#6a6aa0', gold: '#ffd54f', fade: '#e6e6f0', now: '#7ec8ff', chord: 'rgba(255,213,79,.9)' };
     const pal = () => (d.palette && d.palette()) || PAL0;
     function sizeCanvas(){
-      if(!canvas) return;
+      if(!canvas || pianoTurn) return;
       const v = viewOf(), lane = v === 'lane';
       // classes first: the shell compacts around Falling notes, then we measure
       const field = host.querySelector('#sgField'); field && field.classList.toggle('fall', v === 'fall');
@@ -727,6 +922,10 @@
 
     // ── Input from the keyboard ─────────────────────────────────────────
     function onKey(m, vel){
+      if(pianoTurn){
+        if(pianoTurn.source === 'keys') acceptPianoNote(m);
+        return;
+      }
       if(!take || demo) return;
       const kb = d.getKb();
       if(mode === 'wait'){
@@ -1212,6 +1411,7 @@
     return {
       show(){ host.style.display = 'flex'; if(d.busy && d.busy()) return; if(!take) renderShelf(); else { sizeCanvas(); pulse(true); setBtns(); progress(); target(); } },
       hide(){
+        closePianoTurn();
         stopAll(); pulse(false); stopSing(); host.style.display = 'none';
         if(d.kbSettings) d.kbSettings(null);
         if(take && notes !== phrase){ useArr(false); idx = 0; judged.clear(); hits.clear(); }   // back to the phrase for Step by step
@@ -1220,7 +1420,7 @@
       },
       refresh(){ if(d.busy && d.busy()) return; if(take) open(take); else renderShelf(); },
       redraw(){ if(take && canvas){ setBtns(); draw(); } },
-      retarget(){ if(take && canvas && !demo){ target(); draw(); } },   // keyboard rebuilt: target lit and scrolled into view        // theme changed: same take, new colours
+      retarget(){ if(pianoTurn){ drawPianoTurn(); return; } if(take && canvas && !demo){ target(); draw(); } },
       get view(){ return viewOf(); },
       get running(){ return !!(timed || demo); },
       shelf(){ take = null; renderShelf(); },
@@ -1232,9 +1432,10 @@
         if(o.mode === 'timed'){ const me = take; mediaReady.then(() => { if(take === me) startMode('timed'); }); }
       },
       // drop the open song without drawing the shelf (the path draws next)
-      release(){ stopAll(); pulse(false); stopSing(); dropMedia(); take = null; onDone = null; d.onClose && d.onClose(); },
+      release(){ closePianoTurn(); stopAll(); pulse(false); stopSing(); dropMedia(); take = null; onDone = null; d.onClose && d.onClose(); },
       sticker: addSticker,
       onKey,
+      get pianoMicActive(){ return !!pianoTurn && pianoTurn.source !== 'keys'; },
       get open(){ return !!take; },
       get media(){ return media; },
       get together(){ return together; },                 // the original recording (tests, Studio)
