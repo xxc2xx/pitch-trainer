@@ -186,7 +186,7 @@
       min-height:44px;border-radius:7px 3px;box-shadow:inset 0 -2px #0F193F;
     }
     [data-arcade] #songsView.sg-fallview .sg-cue{
-      min-height:35px;padding:3px 8px;border-block:2px solid var(--line-strong);
+      min-height:54px;padding:3px 8px;border-block:2px solid var(--line-strong);
       display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;
     }
     [data-arcade] #songsView.sg-fallview .sg-cue b{
@@ -216,6 +216,9 @@
     }
     [data-arcade] #songsBelow .sg-stop{min-height:38px;padding-block:4px;}
     [data-arcade] body.mode-songs:has(#songsView.sg-piano-mode) #songsBelow .sg-stop{display:none;}
+    .sg-timing-slot{min-width:0;text-align:center;flex:1;}
+    #sgQuickSpeed{min-height:44px;padding:4px 6px;font:700 .78rem/1.1 system-ui,sans-serif;}
+    #sgCountIn{font-size:1.35rem;color:var(--gold);}
     .sg-timing{text-align:center;color:var(--text);font:700 clamp(.7rem,2.8vw,1.05rem)/1 Pixelify,monospace;}
     .sg-timing[data-state="perfect"]{color:var(--gold);}
     .sg-icon{
@@ -333,7 +336,24 @@
       }
       [data-arcade] .sg-piano-targets{min-height:clamp(132px,24svh,172px);}
     }
-    [data-arcade] [data-piano-action="again"]{grid-column:1/-1;justify-self:center;margin-block:8px;}
+    .sg-piano-source{
+      grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;
+      padding:0 4px;border-bottom:1px solid var(--line);
+    }
+    .sg-piano-source .sg-btn{min-height:44px;}
+    #sgPianoPart{min-height:44px;}
+    #songsView.sg-piano-mode .sg-piano-targets{
+      flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    }
+    .sg-piano-cards,.sg-piano-result:not([hidden]){
+      display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:clamp(8px,3vw,20px);
+    }
+    .sg-piano-result .sg-btn{min-height:44px;}
+    .sg-piano-note small{font:700 clamp(.68rem,2.5vw,.88rem)/1.1 system-ui,sans-serif;}
+    @media(max-width:620px) and (max-height:720px){
+      [data-arcade] .sg-piano-targets{padding-block:7px;}
+      [data-arcade] .sg-piano-note{min-height:104px;padding-block:7px;gap:5px;}
+    }
     @media(max-width:460px){
       [data-arcade] .sg-piano-input{font-size:.76rem;}
       [data-arcade] .sg-piano-actions .sg-btn{font-size:.86rem;padding-inline:5px;}
@@ -1523,6 +1543,8 @@
   });
 
   // ── Songs tab (songs.js) ──────────────────────────────────────────────
+  let pianoMidiState='idle';
+  function connectPianoMidi(){ ensureKbCtx(); Midi.connect(); }
   const songs=Songs.create({
     host:document.getElementById('songsView'),
     getKb:()=>kb, getLevel:()=>level,
@@ -1555,6 +1577,8 @@
       if(into){ if(!bar._home){ bar._home=bar.parentNode; bar._next=bar.nextSibling; } into.appendChild(bar); bar.classList.add('in-grown'); }
       else if(bar._home){ bar._home.insertBefore(bar,bar._next); bar._home=null; bar.classList.remove('in-grown'); }
     },
+    getPianoMidiState:()=>pianoMidiState,
+    connectPianoMidi,
     songRange:()=>[Math.min(level.range[0],36),Math.max(level.range[1],84)],   // = the Songs keyboard: songs keep their octave
     getLabels:()=>labelOverride||(isArcade()?'solfege':level.labels),
     shelfList:isArcade,
@@ -1650,6 +1674,8 @@
   // Outside Keys/Songs she can still just play.
   const midiBtn=document.getElementById('midiBtn');
   Midi.onStatus(st=>{
+    pianoMidiState=st.state;
+    songs.updatePianoInput();
     midiBtn.classList.toggle('na',st.state==='unsupported');
     midiBtn.classList.toggle('on',st.state==='connected');
     midiBtn.textContent=st.state==='connected'?'🎹 '+(st.names[0]||'Keyboard').slice(0,18)
@@ -1658,7 +1684,7 @@
     midiBtn.title=st.state==='waiting'?'No keyboard found — plug in USB, or pair Bluetooth in Audio MIDI Setup'
                  :st.state==='unsupported'?'Use Chrome on the computer for a real keyboard':'Her keyboard';
   });
-  midiBtn.addEventListener('click',()=>{ ensureKbCtx(); Midi.connect(); });
+  midiBtn.addEventListener('click',connectPianoMidi);
   let lastMidiVel=null;       // velocity of her latest key → Songs timing/dynamics feedback
   const midiOnKb=new Set();   // her keys currently held down on the on-screen piano
   Midi.onNote((m,vel,isOn)=>{
