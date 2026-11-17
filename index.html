@@ -43,8 +43,8 @@
     [data-arcade] :focus-visible{outline:3px solid var(--now);outline-offset:2px;}
     #sunsetBanner{display:none;}
     [data-arcade] #sunsetBanner{
-      display:block;flex:none;height:clamp(96px,16vw,192px);margin-inline:calc(-1 * var(--scene-gutter));
-      background:#403DB2 url(assets/sunset-stage-banner.webp) center bottom / 100% 100% no-repeat;
+      display:block;flex:none;aspect-ratio:1487 / 198;margin-inline:calc(-1 * var(--scene-gutter));
+      background:#403DB2 url(assets/sunset-stage-banner.webp) center bottom / 100% auto no-repeat;
       image-rendering:pixelated;
     }
     [data-arcade] #headerRow{width:100%;min-height:63px;justify-content:space-between;flex-wrap:nowrap;gap:12px;padding-block:8px;border-bottom:1px solid var(--line-strong);}
@@ -151,7 +151,6 @@
     [data-arcade] body[data-tab="notes"]:has(.nt-menu) :is(#pianoBar,#pianoHost,#instBar){display:none !important;}
     /* Songs arcade panel. The field and piano share the same horizontal inset. */
     [data-arcade] body.mode-songs:has(#songsView.sg-open){gap:0;padding-bottom:0;}
-    [data-arcade] body.mode-songs:has(#songsView.sg-open) #sunsetBanner{height:clamp(92px,19svh,170px);}
     [data-arcade] #songsView.sg-open,
     [data-arcade] body.mode-songs:has(#songsView.sg-open) #pianoArea{
       --panel-inset:clamp(4px,1.1vw,14px);
@@ -198,9 +197,9 @@
     [data-arcade] .pv2-w{border-radius:0 0 5px 5px;box-shadow:inset 0 -4px #D6C8A5,0 4px #0F193F;}
     #sunsetFooter{display:none;}
     [data-arcade] body.mode-songs:has(#songsView.sg-open) #sunsetFooter{
-      display:block;flex:none;height:clamp(36px,8svh,66px);
+      display:block;flex:none;aspect-ratio:1487 / 44;
       margin-inline:calc(-1 * var(--scene-gutter));
-      background:url(assets/sunset-stage-footer.webp) center bottom / 100% 100% no-repeat;
+      background:url(assets/sunset-stage-desktop-footer.webp) center bottom / 100% auto no-repeat;
       image-rendering:pixelated;
     }
     body.mode-songs:has(#songsView.sg-open) #songsBelow:not(:empty){
@@ -270,21 +269,12 @@
       }
       [data-arcade] #songsBelow :is(.sg-piano-entry,.sg-stop){width:100%;}
     }
-    @media(max-height:720px){
-      [data-arcade] body.mode-songs:has(#songsView.sg-open) #sunsetBanner{height:clamp(68px,14svh,110px);}
-      [data-arcade] body.mode-songs:has(#songsView.sg-open) #sunsetFooter{height:clamp(30px,6svh,44px);}
-    }
     @media(max-width:620px){
       [data-arcade] #sunsetBanner{
-        background-image:url(assets/sunset-stage-phone.webp);
+        aspect-ratio:852 / 268;background-image:url(assets/sunset-stage-phone.webp);
       }
-      [data-arcade] body.mode-songs:has(#songsView.sg-open) #sunsetBanner{
-        height:clamp(92px,31vw,136px);
-      }
-    }
-    @media(max-width:620px) and (max-height:720px){
-      [data-arcade] body.mode-songs:has(#songsView.sg-open) #sunsetBanner{
-        height:clamp(86px,24vw,110px);
+      [data-arcade] body.mode-songs:has(#songsView.sg-open) #sunsetFooter{
+        aspect-ratio:852 / 148;background-image:url(assets/sunset-stage-footer.webp);
       }
     }
     @media(min-width:760px) {
@@ -308,13 +298,13 @@
     #pianoHost.centered-piano .pv2-w[data-m="60"] .pv2-lbl::after{
       content:'C4';display:block;text-align:center;font:700 .65rem/1.15 system-ui,sans-serif;
     }
-    @media(max-width:560px){
-      [data-arcade] #pianoHost.centered-piano .pv2 .pv2-w .pv2-lbl{
-        font-size:clamp(.7rem,3.5vw,.94rem) !important;
-      }
-      [data-arcade] #pianoHost.centered-piano .pv2 .pv2-w .pv2-shape{
-        width:9px !important;height:9px;
-      }
+    #pianoHost.centered-piano{max-width:760px;margin-inline:auto;}
+    #pianoHost.centered-piano .pv2-b{height:62%;}
+    body.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoHost.centered-piano{
+      --pv2-h:clamp(110px,20svh,180px);
+    }
+    #songsView.sg-piano-mode:has(~ #pianoArea #pianoHost.centered-piano) .sg-piano-targets{
+      width:min(100%,760px);justify-self:center;
     }
     [data-arcade] #songsView.sg-piano-mode .sg-cue{display:none;}
     [data-arcade] #songsView.sg-piano-mode .sg-piano-practice{
@@ -329,7 +319,7 @@
     }
     [data-arcade] .sg-piano-count{padding-inline:6px;}
     [data-arcade] .sg-piano-targets{
-      grid-column:1/-1;align-items:center;min-height:clamp(146px,31svh,280px);
+      grid-column:1/-1;align-items:center;min-height:clamp(146px,27svh,280px);
       border-radius:0;border-top:2px solid var(--line-strong);border-bottom:3px solid var(--now);
       background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 12.5%),var(--stage);
     }
@@ -342,11 +332,17 @@
     [data-arcade] .sg-piano-note .sg-oct{
       background:#10183D;width:14px;height:14px;
     }
+    @media(max-height:740px) and (min-width:940px){
+      [data-arcade] .sg-piano-targets{min-height:clamp(135px,24.5svh,180px);}
+    }
     @media(max-height:720px) and (max-width:939px){
       [data-arcade] body.mode-songs:has(#songsView.sg-piano-mode) #pianoHost{
         --pv2-h:clamp(80px,14svh,100px);
       }
-      [data-arcade] .sg-piano-targets{min-height:clamp(132px,24svh,172px);}
+      [data-arcade] .sg-piano-targets{min-height:clamp(132px,22svh,166px);}
+      body.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoHost.centered-piano{
+        --pv2-h:clamp(106px,17svh,122px);
+      }
     }
     .sg-piano-source{
       display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding-inline:4px;
@@ -387,10 +383,12 @@
     html[data-theme="cyber"]{background:#07091B;}
     [data-theme="cyber"] body{background:linear-gradient(#090B24,#141543);}
     [data-theme="cyber"] #sunsetBanner{
-      background:#090B28 url(assets/cyber-stage.webp) center 55% / 100% 225% no-repeat;
+      aspect-ratio:1487 / 216;
+      background:#090B28 url(assets/cyber-stage.webp) center 55% / 100% auto no-repeat;
       image-rendering:auto;
     }
     [data-theme="cyber"] body.mode-songs:has(#songsView.sg-open) #sunsetFooter{
+      aspect-ratio:1487 / 58;
       background:
         linear-gradient(160deg,transparent 46%,#505CE4 49%,transparent 52%) 0 0 / 58px 100%,
         linear-gradient(#1F286B 1px,transparent 1px) 0 0 / 100% 9px,
@@ -432,13 +430,8 @@
       font:italic 900 clamp(15px,3.6vw,24px)/1 system-ui,sans-serif !important;
     }
     @media(max-width:620px){
-      [data-theme="cyber"] #sunsetBanner{background-size:100% 118%;}
+      [data-theme="cyber"] #sunsetBanner{aspect-ratio:2172 / 724;}
       [data-theme="cyber"] #songsBelow .sg-btn{font-size:clamp(.65rem,2.9vw,.9rem);}
-    }
-    @media(max-width:560px){
-      [data-theme="cyber"] #pianoHost.centered-piano .pv2 .pv2-w .pv2-lbl{
-        font-size:clamp(.66rem,3.15vw,.88rem) !important;
-      }
     }
     [data-arcade] .sg-song-icon,
     html:not([data-arcade]) .sg-kid .sg-icon{display:none;}
@@ -1382,25 +1375,27 @@
     // Songs lesson view: starts at G3–G4 (her saved position after that), over
     // a wider instrument so the overview and −/+ always work — on Sprout too
     const lesson=currentMode==='songs'&&!togetherWide;
-    const range=centered?[48,72]:wide?[Math.min(level.range[0],48),Math.max(level.range[1],84)]:lesson?[Math.min(level.range[0],36),Math.max(level.range[1],84)]:level.range;
+    const range=wide?[Math.min(level.range[0],48),Math.max(level.range[1],84)]:lesson?[Math.min(level.range[0],36),Math.max(level.range[1],84)]:level.range;
     // keys narrower than ~30px are too small for a finger
     const fit=Math.max(7,Math.floor((pianoHost.clientWidth||360)/30));
     const mlListen=listen&&isArcade();                 // Musicland Listen: one octave beside the staff
     // Sprout songs live in C4–C5 (the classroom bell set): the lesson keyboard always shows
     // all eight of those white keys, whatever zoom or width, so the target is never cut off
     const sproutLesson=lesson&&level.id==='sprout';
-    const view=centered?15:mlListen?8:sproutLesson?Math.max(8,Math.min(prefs.kb.view,fit)):lesson?Math.min(prefs.kb.view,fit):level.id==='sprout'&&!wide?8:Math.min(zoomView||Math.max(level.view,15),fit);
+    const view=centered?(pianoHost.clientWidth<480?9:11):mlListen?8:sproutLesson?Math.max(8,Math.min(prefs.kb.view,fit)):lesson?Math.min(prefs.kb.view,fit):level.id==='sprout'&&!wide?8:Math.min(zoomView||Math.max(level.view,15),fit);
     const two=twoRow&&level.id!=='sprout'&&!listen;
+    const home=centered?stepWhite(60,-Math.floor(view/2)):null;
     pianoHost.classList.toggle('centered-piano',centered);
     pianoHost.classList.toggle('sprout',level.id==='sprout'&&!wide);
     pianoHost.classList.toggle('two',two);
     return {
-      range, view, twoRow:two,
+      range:centered?[home,72]:range,
+      view, twoRow:two, blackKeyRatio:centered ? .55 : .62,
       // 🧠 Notes asks "which note is this?" — names on the keys would give it away
       labels:isDrum||currentMode==='notes'?'none':(labelOverride||(isArcade()?'solfege':level.labels)),
       colorAmt:level.colorAmt,
       minimap:!centered&&(wide||lesson||level.minimap),
-      start:centered?48:sproutLesson?sproutStart(view):lesson?prefs.kb.start:mlListen?60:undefined,          // other modes keep wherever the keys are
+      start:centered?home:sproutLesson?sproutStart(view):lesson?prefs.kb.start:mlListen?60:undefined,          // other modes keep wherever the keys are
       levelClass:level.id,
       labelFn:isDrum?(m=>{const b=NOTE_BARE[m%12];return DRUM_LABELS[b]||b;}):null,
     };
@@ -1613,6 +1608,14 @@
     todayCard:()=>today.card(),
     openToday:()=>startToday(),
     busy:()=>echo.active||today.busy,              // Echo / Today own the view: don't redraw the shelf over it
+    setPianoTarget:m=>{
+      if(!kb) return;
+      if(centeredPiano()){
+        const home=kb.range[0], last=stepWhite(home,kb.view-1);
+        if((m==null||m<=last)&&kb.start!==home) kb.startAt(home,{auto:true});
+      }
+      kb.setTarget(m);
+    },
     onPianoPractice:on=>{
       pianoPractice=on;
       if(currentMode==='songs'&&level.id==='sprout') updateKeyLabels();
@@ -1718,7 +1721,7 @@
     if(pianoMode()||(!isOn&&midiOnKb.has(m))){
       inputFromMidi=true;                          // her keyboard — never Dad's part
       try{
-        if(isOn){ if(kb&&!songs.together) kb.scrollTo(m); midiOnKb.add(m); lastMidiVel=vel; kb?kb.press(m):onPianoDown(m); }
+        if(isOn){ if(kb&&!songs.together&&!centeredPiano()) kb.scrollTo(m); midiOnKb.add(m); lastMidiVel=vel; kb?kb.press(m):onPianoDown(m); }
         else { midiOnKb.delete(m); kb?kb.release(m):onPianoUp(m); }
       } finally { inputFromMidi=false; }
     } else {

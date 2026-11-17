@@ -339,7 +339,8 @@
       const entry = host.querySelector('#sgPianoMode');
       entry.hidden = false;
       entry.textContent = 'Use keyboard input';
-      d.getKb()?.setTarget(note?.m ?? null);
+      if(d.setPianoTarget) d.setPianoTarget(note?.m ?? null);
+      else d.getKb()?.setTarget(note?.m ?? null);
     }
 
     function pianoMessage(text, state = ''){
