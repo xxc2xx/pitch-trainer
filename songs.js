@@ -29,6 +29,9 @@
   const MC = window.MusicCore;
   const STICKER_KEY = MC.adoptKey('musicEco_stickers');      // env-scoped (MusicCore.ns)
   const LATENCY_KEY = MC.adoptKey('musicEco_latencyMs');
+  // Kid mode: the song a grown-up set for this week, and the songs she has finished (newest first)
+  const WEEK_KEY = MC.ns('pitchTrainer_thisWeek');
+  const LEARNED_KEY = MC.ns('pitchTrainer_learned');
   const FLAT_KEYS = new Set(['F','Bb','Eb','Ab','Db','Gb']);
   const DIATONIC = { C:0, D:1, E:2, F:3, G:4, A:5, B:6 };
   const SHARP_SPELL = [['C',''],['C','♯'],['D',''],['D','♯'],['E',''],['F',''],['F','♯'],['G',''],['G','♯'],['A',''],['A','♯'],['B','']];
@@ -117,6 +120,35 @@
   .sg-piano-count i{width:12px;height:12px;border:1px solid var(--line-strong);border-radius:2px;}
   .sg-piano-count i[data-done]{background:var(--now);}
   .sg-piano-actions{display:flex;align-items:center;gap:6px;}
+  .sg-kidhome{display:grid;gap:18px;justify-items:center;padding:8px 0;}
+  .sg-week{display:grid;justify-items:center;gap:10px;width:min(100%,460px);padding:22px 16px;border:3px solid var(--accent);
+    border-radius:22px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit;}
+  .sg-week .ic{font-size:clamp(4rem,14vw,7rem);line-height:1;}
+  .sg-week .go{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--now);color:var(--stage);font-size:2.4rem;}
+  .sg-week .nm,.sg-tile .nm{font-size:.8rem;font-weight:700;color:var(--text-2);}
+  .sg-kidhome .dots{display:flex;gap:6px;justify-content:center;}
+  .sg-kidhome .dots i{width:18px;height:18px;border-radius:50%;}
+  .sg-learned{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;}
+  .sg-tile{display:grid;justify-items:center;gap:4px;width:96px;padding:10px 4px;border:2px solid var(--line-strong);border-radius:16px;
+    background:var(--surface);color:var(--text);cursor:pointer;font:inherit;}
+  .sg-tile .ic{font-size:2.4rem;line-height:1;}
+  #songsView.sg-kid-on :is(#sgGear,#sgOptions,.sg-part-name,.sg-piano-count,.sg-piano-cards .sg-piano-note){display:none;}
+  #songsView.sg-kid-on .sg-piano-practice{display:flex;flex-direction:column;align-items:center;gap:16px;}
+  #songsView.sg-kid-on .sg-kidnotes{order:-1;}
+  #songsView.sg-kid-on .sg-piano-targets{min-height:0;padding:0;border:0;background:none;}
+  #songsView.sg-kid-on .sg-piano-targets:has(.sg-piano-result[hidden]){display:none;}
+  #songsView.sg-kid-on .sg-piano-result button{min-width:84px;min-height:64px;font-size:1.3rem;}
+  .sg-kidbtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+  .sg-kidbtns button{display:grid;justify-items:center;gap:2px;min-width:96px;min-height:84px;padding:8px 14px;border-radius:18px;
+    border:3px solid var(--line-strong);background:var(--surface);color:var(--text);font:700 .85rem/1.1 inherit;cursor:pointer;}
+  .sg-kidbtns button b{font-size:2.2rem;line-height:1;}
+  .sg-kidbtns button[data-piano-action="play"]{border-color:var(--now);}
+  .sg-kidbtns button:disabled{opacity:.45;}
+  .sg-kidnotes{display:flex;gap:clamp(8px,3vw,24px);justify-content:center;}
+  .sg-kidnotes span{display:grid;place-items:center;width:clamp(56px,12vw,96px);height:clamp(56px,12vw,96px);border-radius:50%;
+    background:var(--c);color:#111;font:800 clamp(1rem,3.4vw,1.6rem)/1 inherit;opacity:.55;transition:transform .15s,opacity .15s;}
+  .sg-kidnotes span[data-done]{opacity:.9;}
+  .sg-kidnotes span[data-now]{opacity:1;transform:scale(1.18);outline:4px solid var(--text);outline-offset:3px;}
   .sg-cue .pips{margin-left:auto;display:grid;grid-auto-flow:column;gap:3px;}
   .sg-cue .pips i{width:clamp(9px,2vw,15px);height:14px;border:1px solid var(--line-strong);border-radius:2px;}
   .sg-cue .pips i[data-lit]{background:var(--now);border-color:var(--now);}
@@ -165,6 +197,10 @@
     }catch(e){ return {}; }
   }
   function addSticker(id){ const s = readStickers(); s[id] = (s[id] || 0) + 1; try{ localStorage.setItem(STICKER_KEY, JSON.stringify(s)); }catch(e){} return s[id]; }
+  function readWeek(){ try{ return localStorage.getItem(WEEK_KEY) || ''; }catch(e){ return ''; } }
+  function setWeek(id){ try{ localStorage.setItem(WEEK_KEY, id); }catch(e){} }
+  function readLearned(){ try{ const a = JSON.parse(localStorage.getItem(LEARNED_KEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+  function addLearned(id){ try{ localStorage.setItem(LEARNED_KEY, JSON.stringify([id, ...readLearned().filter(x => x !== id)].slice(0, 24))); }catch(e){} }
   function mix(hex, toHex, amt){            // amt=1 → hex, amt=0 → toHex
     const p = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
     const a = p(hex), b = p(toHex);
@@ -262,6 +298,7 @@
     function later(fn, ms){ clearTimeout(finishT); finishT = setTimeout(fn, ms); }
     // The arcade themes share a layout and use the same practice controls.
     const plain = () => !!(d.plainLabels && d.plainLabels());
+    const kid = () => !!(d.kid && d.kid());
     const modeLabel = (icon, text) => `<i class="sg-icon sg-icon-${icon}" aria-hidden="true"></i><span>${text}</span>`;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let modeControls = null, timingEl = null, timingTimer = 0;
@@ -346,8 +383,13 @@
         ? pianoNote(note.m, turn.guiding ? 'Hear' : 'Play')
         : '<strong>' + title + '</strong>';
       drawPianoInput();
+      const row = pianoPane.querySelector('.sg-kidnotes');
+      if(row) row.innerHTML = turn.notes.map((n, i) => `<span style="--c:${MC.colorOf(n.m)}"${i === displayIndex ? ' data-now' : i < turn.index ? ' data-done' : ''}>${esc(MC.label(n.m, 'solfege'))}</span>`).join('');
+      pianoPane.querySelectorAll('.sg-kidbtns button').forEach(b => { b.disabled = turn.guiding || turn.blocked; });
+      if(finished && take) addLearned(take.id);
       const select = host.querySelector('#sgPianoPart');
-      pianoPane.querySelector('.sg-part-name').textContent = turn.parts.length ? `Part ${turn.part + 1} of ${turn.parts.length}` : '';
+      const partName = pianoPane.querySelector('.sg-part-name');
+      if(partName) partName.textContent = turn.parts.length ? `Part ${turn.part + 1} of ${turn.parts.length}` : '';
       select.value = String(turn.part);
       select.disabled = turn.guiding || turn.parts.length < 2;
       const progress = pianoPane.querySelector('.sg-piano-count');
@@ -358,8 +400,10 @@
       const replay = pianoPane.querySelector('[data-piano-action="again"]');
       const advance = pianoPane.querySelector('[data-piano-action="next"]');
       replay.hidden = !complete || turn.guiding;
+      const home = pianoPane.querySelector('[data-piano-action="home"]');
+      if(home){ replay.textContent = '↺ Again'; advance.textContent = 'Next ▶'; home.hidden = !finished; }
       advance.hidden = !!note || turn.guiding || turn.part + 1 >= turn.parts.length;
-      target.querySelector('.sg-piano-result').hidden = replay.hidden && advance.hidden;
+      target.querySelector('.sg-piano-result').hidden = replay.hidden && advance.hidden && (!home || home.hidden);
       const mic = host.querySelector('#sgPianoMic');
       if(mic) mic.setAttribute('aria-pressed', String(turn.source === 'mic'));
       const entry = host.querySelector('#sgPianoMode');
@@ -453,13 +497,13 @@
       }
     }
 
-    function hearPianoPhrase(){
+    function hearPianoPhrase(sing){
       const turn = pianoTurn;
       if(!turn || turn.blocked || turn.guiding) return;
       endPianoInput();
       turn.guiding = true; turn.guideIndex = 0;
-      drawPianoTurn(); pianoMessage('Listen to this part.');
-      const ac = d.audio(), secondsPerBeat = 60 / bpm;
+      drawPianoTurn(); pianoMessage(sing ? 'Sing with me!' : 'Listen to this part.');
+      const ac = d.audio(), secondsPerBeat = 60 / bpm * (sing ? 1.25 : 1);
       const origin = turn.notes[0].t, tag = 'piano-guide' + (++runSeq);
       const start = ac.currentTime + .08;
       turn.guideTag = tag;
@@ -478,7 +522,7 @@
         }
         turn.guiding = false; turn.guideTag = null; turn.index = 0;
         drawPianoTurn();
-        pianoMessage(turn.source === 'off' ? 'Tap Use mic when you’re ready.' : '');
+        pianoMessage(turn.source === 'off' ? 'Tap Use mic when you’re ready.' : kid() ? 'Your turn!' : '');
       };
       turn.guideFrame = requestAnimationFrame(updateGuide);
     }
@@ -513,6 +557,8 @@
       let mine = [];
       try{ mine = await MC.store.listTakes(); }catch(e){}
       shelfTakes = new Map([...exercises, ...builtin, ...mine].map(t => [t.id, t]));
+      host.classList.remove('sg-kid-on');
+      if(kid()){ kidHome(exercises); return; }
       const fromClass = mine.filter(t => t.tag === 'class'), own = mine.filter(t => t.tag !== 'class');
       const addCard = d.addSong ? `<div class="sg-card sg-add" id="sgAdd"><span class="ic">➕</span><span>Add a song</span>
         <span class="st" style="color:var(--text-2)">video · music · sheet</span></div>` : '';
@@ -570,9 +616,25 @@
       }));
     }
 
+    // ── Kid home: this week's song, big, and the songs she has finished ──
+    function kidDots(t, n){ return MC.skyline(t.notes).slice(0, n).map(x => `<i style="background:${MC.colorOf(x.m)}"></i>`).join(''); }
+    function kidHome(exercises){
+      const week = shelfTakes.get(readWeek()) || exercises[0];
+      const learned = readLearned().filter(id => id !== week.id && shelfTakes.has(id)).slice(0, 6).map(id => shelfTakes.get(id));
+      host.innerHTML = `<div class="sg-kidhome">
+        <button type="button" class="sg-week" data-id="${esc(week.id)}" aria-label="Play ${esc(week.title)}">
+          <span class="ic" aria-hidden="true">${esc(week.icon || '🎵')}</span><span class="dots" aria-hidden="true">${kidDots(week, 8)}</span>
+          <span class="go" aria-hidden="true">▶</span><span class="nm">${esc(week.title)}</span></button>
+        ${learned.length ? `<div class="sg-learned">${learned.map(t => `<button type="button" class="sg-tile" data-id="${esc(t.id)}" aria-label="${esc(t.title)}">
+          <span class="ic" aria-hidden="true">${esc(t.icon || '🎵')}</span><span class="dots" aria-hidden="true">${kidDots(t, 4)}</span></button>`).join('')}</div>` : ''}
+      </div>`;
+      host.querySelectorAll('[data-id]').forEach(b => b.onclick = () => open(shelfTakes.get(b.dataset.id)));
+    }
+
     // ── Player ──────────────────────────────────────────────────────────
     function open(t){
       closePianoTurn();
+      host.classList.remove('sg-kid-on');
       d.kbSettings?.(null);
       stopAll(); stopSing();             // a refresh mid-song must not leave the old clock, notes or media running
       take = t;
@@ -622,6 +684,7 @@
           </div>
           <details class="sg-advanced"><summary>Grown-ups</summary>
           ${t.rough ? '<p class="sg-rough">Rough notes: this piece was heard from the recording alone, and instrumental pieces come out rough that way. Add its sheet music (📷 Sheet music photo, or a .song.json made with the sheet) for exact notes.</p>' : ''}
+          <button class="sg-btn" id="sgWeek">${readWeek() === t.id ? '⭐ This week’s song' : '⭐ Set as this week’s song'}</button>
           <div class="sg-piano-settings"><button class="sg-btn" id="sgPianoMode"${d.belowHost ? ' hidden' : ''}>Play on my piano</button>
             ${d.startPianoInput ? '<button class="sg-btn" id="sgPianoMic" aria-pressed="false">Start piano microphone</button>' : ''}</div>
           <div class="sg-ctrl">
@@ -655,9 +718,13 @@
         <div id="sgMedia" class="sg-media"></div>
         <div class="sg-cue" aria-live="polite"><b id="sgCueTxt"></b><span class="sg-timing-slot"><span class="sg-timing" id="sgTiming"></span><span id="sgCountIn" class="sg-timing"></span></span><span class="pips" role="progressbar" aria-label="Song progress">${'<i></i>'.repeat(8)}</span></div>
         <section class="sg-piano-practice" aria-label="Play on my piano">
-          <div class="sg-piano-bar"><span class="sg-part-name"></span><div class="sg-piano-actions">
+          ${kid() ? `<div class="sg-kidbtns" role="group" aria-label="Hear, sing, play">
+            <button type="button" data-piano-action="hear"><b aria-hidden="true">👂</b>Hear</button>
+            <button type="button" data-piano-action="sing"><b aria-hidden="true">🎤</b>Sing</button>
+            <button type="button" data-piano-action="play"><b aria-hidden="true">🎹</b>Play</button></div>
+          <div class="sg-kidnotes" aria-hidden="true"></div>` : `<div class="sg-piano-bar"><span class="sg-part-name"></span><div class="sg-piano-actions">
             <button class="sg-btn" data-piano-action="hear">Hear part</button>
-          </div></div>
+          </div></div>`}
           <div class="sg-piano-message" role="status"></div>
           <div class="sg-piano-count" role="progressbar" aria-label="Part progress" aria-valuemin="0"></div>
           <div class="sg-piano-targets" role="group" aria-label="Piano notes" tabindex="-1">
@@ -665,6 +732,7 @@
             <div class="sg-piano-result" hidden>
               <button class="sg-btn" data-piano-action="again" hidden>Repeat part</button>
               <button class="sg-btn sel" data-piano-action="next" hidden>Next part</button>
+              ${kid() ? '<button class="sg-btn" data-piano-action="home" hidden aria-label="Home">🏠</button>' : ''}
             </div>
           </div>
         </section>
@@ -684,7 +752,7 @@
       canvas = host.querySelector('#sgCanvas'); ctx2 = canvas.getContext('2d'); arrEl = host.querySelector('#sgArr');
       progEl = host.querySelector('#sgProg');
       host.querySelector('#sgBack').onclick = () => {
-        if(!pianoTurn){ renderShelf(); return; }
+        if(!pianoTurn || kid()){ renderShelf(); return; }
         closeOptions(); startMode('wait');
         (modeBtn('#sgPianoQuick') || host.querySelector('#sgGear')).focus({preventScroll:true});
       };
@@ -703,7 +771,15 @@
       };
       const pianoMic = host.querySelector('#sgPianoMic');
       if(pianoMic) pianoMic.onclick = () => { startPianoTurn(); void startPianoMic(); };
-      pianoPane.querySelector('[data-piano-action="hear"]').onclick = hearPianoPhrase;
+      pianoPane.querySelector('[data-piano-action="hear"]').onclick = () => hearPianoPhrase();
+      const singBtn = pianoPane.querySelector('[data-piano-action="sing"]');
+      if(singBtn) singBtn.onclick = () => hearPianoPhrase(true);
+      const playBtn = pianoPane.querySelector('[data-piano-action="play"]');
+      if(playBtn) playBtn.onclick = () => { if(pianoTurn && !pianoTurn.guiding){ usePianoPart(pianoTurn.part); pianoMessage('Your turn!'); } };
+      const homeBtn = pianoPane.querySelector('[data-piano-action="home"]');
+      if(homeBtn) homeBtn.onclick = () => renderShelf();
+      const weekBtn = host.querySelector('#sgWeek');
+      weekBtn.onclick = () => { setWeek(t.id); weekBtn.textContent = '⭐ This week’s song'; };
       const partSelect = host.querySelector('#sgPianoPart');
       partSelect.onchange = () => {
         closeOptions(); usePianoPart(+partSelect.value);
@@ -802,6 +878,7 @@
       // inside the tap would lose the user gesture and iOS blocks play().
       mediaLoading = true; setBtns();
       mediaReady = loadMedia(t).catch(() => {}).then(() => { if(take === t){ mediaLoading = false; setBtns(); } });
+      if(kid()){ host.classList.add('sg-kid-on'); startPianoTurn(); }
     }
 
     // ── Original recording (video / audio) ──────────────────────────────

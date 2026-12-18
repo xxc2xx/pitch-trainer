@@ -277,3 +277,21 @@ gate shows; `pitchTrainer_avatar` holds the image. Header badge
   cheap first gate. See commit history from 2026-08-17 for the pattern
   (extract script, `node --check`, then real browser verification via
   claude-in-chrome for anything DOM/canvas/localStorage-dependent).
+
+## Kid mode (revamp/kid-mode, 2026-12-18)
+
+The app opens in kid mode (`body.kid`): Songs only, no tabs / theme /
+avatar wall / piano bar. Home = this week's song (big card) + up to 6
+songs she finished (`pitchTrainer_learned`, newest first). A song opens
+straight into the piano turn: 👂 Hear · 🎤 Sing (guide at 0.8× speed, no
+mic) · 🎹 Play (wait mode, 4-note parts, wrong key = gentle retry); Again /
+Next / 🏠 at the end. Grown-ups: hold ⚙︎ (top right) 1.5 s → full app;
+"👧 Her turn" tab goes back. In a song's Grown-ups panel, "⭐ Set as this
+week's song" (`pitchTrainer_thisWeek`, default = first book exercise).
+Both keys go through `MC.ns()`.
+
+Class songs come from the Mac: nueava-listen `eval/build_own_songs.py`
+writes song.json files under ~/nueava-data (never in git); AirDrop the video +
+its song.json to the iPad and pick both together in Add a song. A song.json
+whose score alignment was rejected (`score.accepted === false`) is saved as
+`rough` so the parent sees the "add the sheet" note.

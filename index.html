@@ -463,6 +463,13 @@
     }
     #avatarBadge:hover{border-color:var(--accent);}
 
+    /* Kid mode (default): her screen shows only Songs; hold ⚙︎ for grown-ups */
+    body.kid :is(.tabs,#themeSel,#avatarBadge,#avatarGate,#hint,#songsBelow){display:none !important;}
+    body.kid #pianoBar{display:none !important;}
+    #kidBack{display:none;}
+    #kidGear{display:none;position:fixed;top:8px;right:8px;z-index:50;width:44px;height:44px;border-radius:50%;opacity:.55;}
+    body.kid #kidGear{display:block;}
+    body:not(.kid) #kidBack{display:inline-flex;}
     /* Avatar onboarding gate */
     #avatarGate{
       position:fixed;inset:0;z-index:9999;background:var(--page);
@@ -816,6 +823,7 @@
     </div>
   </div>
 
+  <button type="button" class="pb-btn" id="kidGear" aria-label="Grown-ups: press and hold">⚙︎</button>
   <div id="sunsetBanner" aria-hidden="true"></div>
   <div class="pb-group" id="themeSel" role="group" aria-label="Appearance">
     <button type="button" class="pb-btn" data-look="studio">Classic</button>
@@ -836,6 +844,7 @@
     <button class="tab"        data-mode="stats"  style="display:none">📊 Stats</button>
     <button class="tab"        data-mode="play"   style="display:none">▶ Play</button>
     <button class="tab"        data-mode="dj"     style="display:none">🎛 DJ</button>
+    <button class="tab" id="kidBack" type="button">👧 Her turn</button>
   </div>
 
   <div class="note-card" id="noteCard">
@@ -1602,6 +1611,7 @@
     songRange:()=>[Math.min(level.range[0],36),Math.max(level.range[1],84)],   // = the Songs keyboard: songs keep their octave
     getLabels:()=>labelOverride||(isArcade()?'solfege':level.labels),
     shelfList:isArcade,
+    kid:()=>document.body.classList.contains('kid'),
     plainLabels:isArcade,
     audio:()=>ensureKbCtx(),
     playNote:(ac,m,when,dur,o)=>Sound.schedule(m,when,dur,o),
@@ -1678,11 +1688,15 @@
     click:(ac,when,accent)=>scheduleMetroClick(ac,when,accent),
   });
   (()=>{
-    const b=document.getElementById('pbParent'); let t=0;
+    for(const b of [document.getElementById('pbParent'),document.getElementById('kidGear')]){ let t=0;
     const cancel=()=>{ clearTimeout(t); t=0; b.classList.remove('sel'); };
-    b.addEventListener('pointerdown',e=>{ e.preventDefault(); b.classList.add('sel'); t=setTimeout(()=>{ cancel(); setMode('stats'); },1500); });
+    b.addEventListener('pointerdown',e=>{ e.preventDefault(); b.classList.add('sel'); t=setTimeout(()=>{ cancel(); if(document.body.classList.contains('kid')){ document.body.classList.remove('kid'); songs.refresh(); } else setMode('stats'); },1500); });
     ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{ if(t){ cancel(); hint.textContent='⚙︎ Grown-ups: press and hold'; } }));
     b.addEventListener('contextmenu',e=>e.preventDefault());
+    // keyboard: hold Enter/Space for the same 1.5 s
+    b.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&!e.repeat&&!t){ e.preventDefault(); b.dispatchEvent(new PointerEvent('pointerdown')); } });
+    b.addEventListener('keyup',e=>{ if(e.key==='Enter'||e.key===' ') b.dispatchEvent(new PointerEvent('pointerup')); });
+    }
   })();
 
   // ── 🧠 Notes: key cards, octave cards, staff cards, writing ──────────
@@ -3306,8 +3320,12 @@
   });
 
   startBtn.addEventListener('click',()=>isRunning?stop():start());
-  document.querySelectorAll('.tab').forEach(t=>
+  document.querySelectorAll('.tab[data-mode]').forEach(t=>
     t.addEventListener('click',()=>setMode(t.dataset.mode)));
+  // 👧 Her turn: back to the kid screen (this week's song); hold ⚙︎ to leave it
+  // the avatar is a grown-up choice now (tap the badge): never a first-run wall in front of her
+  function kidMode(){ document.getElementById('avatarGate').classList.add('hidden'); document.body.classList.add('kid'); setMode('songs'); songs.shelf(); }
+  document.getElementById('kidBack').addEventListener('click',kidMode);
   const kbDown=new Map();   // physical key → midi it pressed (release the same note)
   // Caps Lock on a Mac sends keydown when it locks and keyup when it
   // unlocks — one event per press — so each one is a short tap.
@@ -4783,6 +4801,7 @@ Output the token list now, nothing else:`
       disc.addEventListener('mouseleave',end);
     });
   }
+  kidMode();   // last: setMode needs every mode's state declared above
   </script>
 </body>
 </html>

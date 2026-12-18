@@ -148,6 +148,8 @@
         const res = JSON.parse(await notesFile.text());
         const song = MC.songFromAnalysis(MC.makeTake({ title: name, source: kind === 'video' ? 'video' : 'audio-file', notes: [] }), res);
         if(res.melodyModel) song.notesFrom = res.melodyModel;
+        // score mode tried and failed: the notes came from the recording alone — flag them for the parent
+        if(res.score && res.score.accepted === false) song.rough = true;
         await save(song, f, kind);
       }catch(err){ fail('That notes file can’t be used here — ' + err.message); }
     };
