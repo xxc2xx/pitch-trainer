@@ -87,7 +87,7 @@
   function create(host, opts){
     injectCSS();
     const o = Object.assign({ range:[48,84], view:15, start:60, labels:'letter', colorAmt:1,
-      minimap:true, twoRow:false, labelFn:null, levelClass:'', onDown(){}, onUp(){} }, opts || {});
+      minimap:true, twoRow:false, blackKeyRatio:0.62, labelFn:null, levelClass:'', onDown(){}, onUp(){} }, opts || {});
     const root = document.createElement('div');
     root.className = 'pv2';
     host.innerHTML = ''; host.appendChild(root);
@@ -156,8 +156,9 @@
         el.style.setProperty('--amt', o.colorAmt);
         if(black){
           const i = wIndex.get(m - 1);
-          el.style.left = ((i + 1) * ww - ww * 0.31) + '%';
-          el.style.width = (ww * 0.62) + '%';
+          const width = ww * o.blackKeyRatio;
+          el.style.left = ((i + 1) * ww - width / 2) + '%';
+          el.style.width = width + '%';
         } else {
           el.style.left = (wIndex.get(m) * ww) + '%';
           el.style.width = ww + '%';
@@ -315,7 +316,7 @@
         build();
       },
       scrollTo, setTarget,
-      startAt: m => setStart(m),
+      startAt: (m, opts) => setStart(m, undefined, opts?.auto),
       get center(){ return centerWhite(); },
       // letters of the computer keys that play each note (m → 'G')
       setHints(map){ hints = map || {}; paintHints(); },

@@ -11,33 +11,21 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>🎵 Pitch Trainer</title>
   <style>
-    /* Appearance themes (Studio = default, Storybook = light). Every shell
+    /* Appearance themes. Every shell
        colour is a token; pitch colours stay MusicCore.colorOf(). Canvas code
        reads the same tokens once per theme change (themePalette). */
     :root,:root[data-theme="studio"]{
-      --page:#101522;--stage:#171F30;--surface:#1A2338;--surface-2:#222D46;--line:#34435F;--line-strong:#4A5C80;
+      --page:#0F0E17;--stage:#080810;--surface:#181722;--surface-2:#222132;--line:#34435F;--line-strong:#4A5C80;
       --text:#F7F8FC;--text-2:#ADB9D1;--text-3:#8E9BB8;--accent:#7E90F0;--sel:#33426A;--on-sel:#FFFFFF;
       --primary:#C53159;--on-primary:#FFFFFF;--gold:#FFD54F;--staff:#5A6A8C;--fade:#E6E6F0;--hit:#FFD54F;
       --chord:#FFD54F;--now:#7EC8FF;--today-bg:linear-gradient(135deg,#2A2F66,#1B2F5A);
       --pv2-white:#FFFDF9;--pv2-black:#202733;--pv2-mini-bg:#0E1424;--pv2-mini-line:#34435F;--pv2-mini-w:#3C4A68;--pv2-mini-b:#0E1424;--pv2-win:#FFD54F;
       color-scheme:dark;
     }
-    :root[data-theme="storybook"]{
-      --page:#F5F8FC;--stage:#FFFFFF;--surface:#FFFFFF;--surface-2:#EAF0F8;--line:#C7D6EA;--line-strong:#9FB4D3;
-      --text:#16305B;--text-2:#4D6284;--text-3:#5D7090;--accent:#3E55B8;--sel:#16305B;--on-sel:#FFFFFF;
-      --primary:#C53159;--on-primary:#FFFFFF;--gold:#8A6000;--staff:#8296B4;--fade:#5D7090;--hit:#C53159;
-      --chord:#8A6000;--now:#1F6FB8;--today-bg:linear-gradient(135deg,#E6ECFF,#F3E8FA);
-      --pv2-white:#FFFDF9;--pv2-black:#202733;--pv2-mini-bg:#DCE5F1;--pv2-mini-line:#C7D6EA;--pv2-mini-w:#FFFFFF;--pv2-mini-b:#202733;--pv2-win:#C53159;
-      --pv2-shadow:0 6px 18px rgba(22,48,91,.18);
-      color-scheme:light;
-    }
-    /* Musicland — ported from Codex's Musicland component pack (2026-11-13,
-       musicland.css). Its rendered screens are the visual target; the app's own
-       controllers, canvas, piano and inputs are styled in place, not replaced.
-       Pixelify Sans is self-hosted (assets/pixelify-OFL.txt). */
+    /* Sunset Stage uses the original artwork and the existing instrument surfaces. */
     @font-face{font-family:Pixelify;src:url(assets/pixelify.woff2) format("woff2");font-display:swap;font-weight:400 700;}
     :root[data-theme="musicland"]{
-      --page:#11183F;--stage:#171F51;--surface:#171F51;--surface-2:#222E65;--line:#455789;--line-strong:#8396D0;
+      --page:#19265E;--stage:#131C50;--surface:#1B285E;--surface-2:#263674;--line:#364B91;--line-strong:#879BDB;
       --text:#FFF7DF;--text-2:#C5D1F8;--text-3:#AAB5DC;--accent:#FFD067;--sel:#FFD067;--on-sel:#11183F;
       --primary:#FFD067;--on-primary:#11183F;--gold:#FFD067;--staff:#FFF1CE;--fade:#C5D1F8;--hit:#5EE7E3;
       --chord:#FFD067;--now:#5EE7E3;--today-bg:transparent;--cream:#FFF1CE;
@@ -45,98 +33,104 @@
       --pv2-shadow:none;
       color-scheme:dark;
     }
-    html[data-theme="musicland"]{background:#194858;}
-    [data-theme="musicland"] body{width:min(100%,1100px);max-width:1100px;margin:0 auto;justify-content:flex-start;align-items:stretch;
-      background:var(--page);padding:0 clamp(12px,3.4vw,36px) 24px;gap:12px;font:500 16px/1.35 system-ui,sans-serif;}
-    [data-theme="musicland"] :focus-visible{outline:3px solid var(--now);outline-offset:2px;}
-    #sunsetBanner{display:none;}
-    [data-theme="musicland"] #sunsetBanner{display:block;position:relative;flex:none;height:clamp(88px,14vw,150px);
-      margin:0 calc(-1 * clamp(12px,3.4vw,36px));background:#403DB2 url(assets/sunset.webp) center 67%/cover no-repeat;}
-    #sunsetBanner img{position:absolute;right:10%;bottom:10px;width:clamp(48px,7vw,80px);image-rendering:pixelated;}
-    [data-theme="musicland"] #headerRow{width:100%;min-height:63px;justify-content:space-between;flex-wrap:nowrap;gap:12px;padding-block:8px;border-bottom:1px solid var(--line-strong);}
-    [data-theme="musicland"] h1{font-family:Pixelify,ui-monospace,monospace;font-weight:700;font-size:clamp(1.35rem,4vw,2.15rem);letter-spacing:.015em;color:var(--text);}
-    [data-theme="musicland"] #avatarBadge,[data-theme="musicland"] #storyAccent{display:none !important;}
-    [data-theme="musicland"] #headerRow .tabs{margin:0;gap:5px;flex-wrap:nowrap;width:auto;}
-    /* every control: pack button (1px line, 5px radius, system bold, ≥42px) */
-    [data-theme="musicland"] #instSel{font:700 1rem/1.2 system-ui,sans-serif;background:var(--surface);color:var(--text);border:1px solid var(--line-strong);border-radius:5px;min-height:42px;padding:8px 12px;}
-    [data-theme="musicland"] :is(.tab,.sg-btn,.pb-btn,.inst-btn,.btn){font:700 1rem/1.2 system-ui,sans-serif;background:var(--surface);color:var(--text);
-      border:1px solid var(--line-strong);border-radius:5px;box-shadow:none;min-height:42px;padding:8px 12px;text-shadow:none;}
-    [data-theme="musicland"] .tab{padding-inline:10px;flex-direction:row;white-space:nowrap;}
-    [data-theme="musicland"] body[data-tab="keys"] #pbRec::after{content:' Record';}
-    [data-theme="musicland"] :is(.tab.active,.sg-btn.sel,.pb-btn.sel,.btn-start){background:var(--gold);color:var(--on-sel);border-color:var(--gold);}
-    [data-theme="musicland"] .sg-btn.go:not(.sel){background:var(--surface);color:var(--text);border-color:var(--line-strong);}
-    [data-theme="musicland"] :is(.tab,.sg-btn,.pb-btn,.btn):hover:not(:disabled){filter:brightness(1.15);}
-    [data-theme="musicland"] .pb-group{background:transparent;border:none;}
-    /* Listen: tuner + controls left, staff + piano right (stacks on phones) */
-    [data-theme="musicland"] body[data-tab="listen"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:clamp(16px,5vw,54px);
-      grid-template-areas:"banner banner" "head head" "note staff" "ctrl kb";align-content:start;}
-    [data-theme="musicland"] body[data-tab="listen"] #sunsetBanner{grid-area:banner;}
-    [data-theme="musicland"] body[data-tab="listen"] #headerRow{grid-area:head;}
-    [data-theme="musicland"] body[data-tab="listen"] #noteCard{grid-area:note;align-self:end;}
-    [data-theme="musicland"] body[data-tab="listen"] #controls{grid-area:ctrl;align-self:start;}
-    [data-theme="musicland"] body[data-tab="listen"] #staffView{grid-area:staff;align-self:end;padding-left:clamp(12px,4vw,42px);border-left:1px solid var(--line-strong);}
-    [data-theme="musicland"] body[data-tab="listen"] #pianoArea{grid-area:kb;align-self:start;padding-left:clamp(12px,4vw,42px);border-left:1px solid var(--line-strong);}
-    [data-theme="musicland"] body[data-tab="listen"] #pianoHost{--pv2-h:93px;}
-    [data-theme="musicland"] body[data-tab="listen"] .pv2-mini{display:none;}
-    @media(max-width:620px){
-      [data-theme="musicland"] body[data-tab="listen"]{grid-template-columns:minmax(0,1fr);grid-template-areas:"banner" "head" "note" "ctrl" "staff" "kb";}
-      [data-theme="musicland"] body[data-tab="listen"] :is(#staffView,#pianoArea){padding-left:0;border-left:0;}
-      [data-theme="musicland"] body[data-tab="listen"] #staffView{border-top:1px solid var(--line);padding-top:12px;}
+    html[data-arcade]{background:#143A5C;}
+    [data-arcade] body{
+      --scene-gutter:clamp(6px,2.4vw,24px);
+      width:min(100%,1180px);max-width:1180px;margin:0 auto;justify-content:flex-start;align-items:stretch;
+      background:linear-gradient(#216385,#1C3979);padding:0 var(--scene-gutter) 24px;
+      gap:12px;font:500 16px/1.35 system-ui,sans-serif;
     }
-    [data-theme="musicland"] .note-card{background:transparent;border:none;box-shadow:none;}
-    [data-theme="musicland"] .note-big{font-family:Pixelify,ui-monospace,monospace;font-weight:700;font-size:clamp(3rem,8vw,5.25rem);line-height:1;color:var(--text);}
-    [data-theme="musicland"] .note-sub{color:var(--text-2);}
-    [data-theme="musicland"] .cents-wrap{display:none;}
+    [data-arcade] :focus-visible{outline:3px solid var(--now);outline-offset:2px;}
+    #sunsetBanner{display:none;}
+    [data-arcade] #sunsetBanner{
+      display:block;flex:none;aspect-ratio:1487 / 198;margin-inline:calc(-1 * var(--scene-gutter));
+      background:#403DB2 url(assets/sunset-stage-banner.webp) center bottom / 100% auto no-repeat;
+      image-rendering:pixelated;
+    }
+    [data-arcade] #headerRow{width:100%;min-height:63px;justify-content:space-between;flex-wrap:nowrap;gap:12px;padding-block:8px;border-bottom:1px solid var(--line-strong);}
+    [data-arcade] h1{font-family:Pixelify,ui-monospace,monospace;font-weight:700;font-size:clamp(1.35rem,4vw,2.15rem);letter-spacing:.015em;color:var(--text);}
+    [data-arcade] #avatarBadge{display:none !important;}
+    [data-arcade] #headerRow .tabs{margin:0;gap:5px;flex-wrap:nowrap;width:auto;}
+    /* every control: pack button (1px line, 5px radius, system bold, ≥42px) */
+    [data-arcade] #instSel{font:700 1rem/1.2 system-ui,sans-serif;background:var(--surface);color:var(--text);border:1px solid var(--line-strong);border-radius:5px;min-height:42px;padding:8px 12px;}
+    [data-arcade] :is(.tab,.sg-btn,.pb-btn,.inst-btn,.btn){font:700 1rem/1.2 system-ui,sans-serif;background:var(--surface);color:var(--text);
+      border:1px solid var(--line-strong);border-radius:5px;box-shadow:none;min-height:42px;padding:8px 12px;text-shadow:none;}
+    [data-arcade] .tab{padding-inline:10px;flex-direction:row;white-space:nowrap;}
+    [data-arcade] body[data-tab="keys"] #pbRec::after{content:' Record';}
+    [data-arcade] :is(.tab.active,.sg-btn.sel,.pb-btn.sel,.btn-start){background:var(--gold);color:var(--on-sel);border-color:var(--gold);}
+    [data-arcade] .sg-btn.go:not(.sel){background:var(--surface);color:var(--text);border-color:var(--line-strong);}
+    [data-arcade] :is(.tab,.sg-btn,.pb-btn,.btn):hover:not(:disabled){filter:brightness(1.15);}
+    [data-arcade] .pb-group{background:transparent;border:none;}
+    /* Listen: tuner + controls left, staff + piano right (stacks on phones) */
+    [data-arcade] body[data-tab="listen"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:clamp(16px,5vw,54px);
+      grid-template-areas:"banner banner" "head head" "note staff" "ctrl kb";align-content:start;}
+    [data-arcade] body[data-tab="listen"] #sunsetBanner{grid-area:banner;}
+    [data-arcade] body[data-tab="listen"] #headerRow{grid-area:head;}
+    [data-arcade] body[data-tab="listen"] #noteCard{grid-area:note;align-self:end;}
+    [data-arcade] body[data-tab="listen"] #controls{grid-area:ctrl;align-self:start;}
+    [data-arcade] body[data-tab="listen"] #staffView{grid-area:staff;align-self:end;padding-left:clamp(12px,4vw,42px);border-left:1px solid var(--line-strong);}
+    [data-arcade] body[data-tab="listen"] #pianoArea{grid-area:kb;align-self:start;padding-left:clamp(12px,4vw,42px);border-left:1px solid var(--line-strong);}
+    [data-arcade] body[data-tab="listen"] #pianoHost{--pv2-h:93px;}
+    [data-arcade] body[data-tab="listen"] .pv2-mini{display:none;}
+    @media(max-width:620px){
+      [data-arcade] body[data-tab="listen"]{grid-template-columns:minmax(0,1fr);grid-template-areas:"banner" "head" "note" "ctrl" "staff" "kb";}
+      [data-arcade] body[data-tab="listen"] :is(#staffView,#pianoArea){padding-left:0;border-left:0;}
+      [data-arcade] body[data-tab="listen"] #staffView{border-top:1px solid var(--line);padding-top:12px;}
+    }
+    [data-arcade] .note-card{background:transparent;border:none;box-shadow:none;}
+    [data-arcade] .note-big{font-family:Pixelify,ui-monospace,monospace;font-weight:700;font-size:clamp(3rem,8vw,5.25rem);line-height:1;color:var(--text);}
+    [data-arcade] .note-sub{color:var(--text-2);}
+    [data-arcade] .cents-wrap{display:none;}
     .ml-pitch-meter{display:none;}
-    [data-theme="musicland"] .ml-pitch-meter{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;color:var(--text);font-weight:700;}
+    [data-arcade] .ml-pitch-meter{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;color:var(--text);font-weight:700;}
     .ml-meter{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;}
     .ml-meter i{width:clamp(9px,2vw,15px);height:14px;border:1px solid var(--line-strong);border-radius:2px;}
     .ml-meter i[data-lit]{background:var(--now);border-color:var(--now);}
-    [data-theme="musicland"] #staffSvg g[stroke],[data-theme="musicland"] #ledgerG{stroke:var(--cream);}
-    [data-theme="musicland"] #staffSvg text[font-size="64"]{fill:var(--cream);}
-    [data-theme="musicland"] #controls{display:flex;flex-direction:column;align-items:center;gap:12px;}
+    [data-arcade] #staffSvg g[stroke],[data-arcade] #ledgerG{stroke:var(--cream);}
+    [data-arcade] #staffSvg text[font-size="64"]{fill:var(--cream);}
+    [data-arcade] #controls{display:flex;flex-direction:column;align-items:center;gap:12px;}
     #practiceLink{display:none;background:none;border:0;color:var(--text);text-decoration:underline;text-underline-offset:3px;font:700 1rem system-ui,sans-serif;cursor:pointer;padding:8px;}
-    [data-theme="musicland"] body[data-tab="listen"] #practiceLink{display:inline-block;}
+    [data-arcade] body[data-tab="listen"] #practiceLink{display:inline-block;}
     /* piano: cream keys, pitch marker + Pixelify name; the target takes its classroom colour */
-    [data-theme="musicland"] .pv2-row{border-radius:0 0 5px 5px;}
-    [data-theme="musicland"] .pv2-w{background:var(--cream);border:1px solid #192354;border-top:none;border-radius:0 0 5px 5px;box-shadow:inset 0 -4px #D6C8A5;padding-bottom:10px;gap:4px;}
-    [data-theme="musicland"] .pv2-w::after{display:none;}
-    [data-theme="musicland"] :is(.pv2-w.target,.pv2-w.down){background:color-mix(in srgb,var(--c) 42%,var(--cream));outline:2px solid var(--c);outline-offset:-3px;}
-    [data-theme="musicland"] .pv2-b{background:#202952;box-shadow:inset 0 -3px #0E1538;border-bottom:none;}
-    [data-theme="musicland"] .pv2 .pv2-w .pv2-lbl{font:700 clamp(16px,4vw,27px)/1 Pixelify,ui-monospace,monospace !important;color:var(--on-sel);}
-    [data-theme="musicland"] .pv2 .pv2-w .pv2-shape{width:12px !important;height:12px;box-shadow:none;}
-    [data-theme="musicland"] .pv2 .pv2-b :is(.pv2-shape,.pv2-lbl){display:none;}
-    [data-theme="musicland"] .pv2-kbd{color:rgba(17,24,63,.35);}
+    [data-arcade] .pv2-row{border-radius:0 0 5px 5px;}
+    [data-arcade] .pv2-w{background:var(--cream);border:1px solid #192354;border-top:none;border-radius:0 0 5px 5px;box-shadow:inset 0 -4px #D6C8A5;padding-bottom:10px;gap:4px;}
+    [data-arcade] .pv2-w::after{display:none;}
+    [data-arcade] :is(.pv2-w.target,.pv2-w.down){background:color-mix(in srgb,var(--c) 42%,var(--cream));outline:2px solid var(--c);outline-offset:-3px;}
+    [data-arcade] .pv2-b{background:#202952;box-shadow:inset 0 -3px #0E1538;border-bottom:none;}
+    [data-arcade] .pv2 .pv2-w .pv2-lbl{font:700 clamp(16px,4vw,27px)/1 Pixelify,ui-monospace,monospace !important;color:var(--on-sel);}
+    [data-arcade] .pv2 .pv2-w .pv2-shape{width:12px !important;height:12px;box-shadow:none;}
+    [data-arcade] .pv2 .pv2-b :is(.pv2-shape,.pv2-lbl){display:none;}
+    [data-arcade] .pv2-kbd{color:rgba(17,24,63,.35);}
     /* Songs list + Notes menu: pack rows (panel, 1px line, gold mark) */
-    [data-theme="musicland"] .sg-list{gap:7px;}
-    [data-theme="musicland"] .sg-list :is(.sg-row,summary){border:1px solid var(--line-strong);border-radius:5px;background:var(--surface);font:700 1rem system-ui,sans-serif;min-height:45px;padding:7px 13px;}
-    [data-theme="musicland"] .sg-list details[open]{border:1px solid var(--line-strong);border-radius:5px;}
-    [data-theme="musicland"] .sg-list details[open]>summary{border:none;border-bottom:1px solid var(--line-strong);border-radius:5px 5px 0 0;background:var(--surface-2);}
-    [data-theme="musicland"] .sg-list .sg-songs{padding:5px;gap:3px;}
-    [data-theme="musicland"] .sg-list .sg-card.sg-song{border:none;font:700 1rem system-ui,sans-serif;padding:7px 13px;min-height:45px;}
-    [data-theme="musicland"] .sg-list :is(.chev,.go){min-width:36px;padding:2px 6px;background:var(--gold);border-radius:4px;color:var(--on-sel);text-align:center;font-size:.95rem;}
-    [data-theme="musicland"] .sg-list details[open]>summary .chev{transform:rotate(90deg);}
-    [data-theme="musicland"] .nt-menu{grid-template-columns:minmax(0,1fr);max-width:780px;width:100%;margin:0 auto;gap:7px;}
-    [data-theme="musicland"] .nt-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-items:start;text-align:left;column-gap:12px;
+    [data-arcade] .sg-list{gap:7px;}
+    [data-arcade] .sg-list :is(.sg-row,summary){border:1px solid var(--line-strong);border-radius:5px;background:var(--surface);font:700 1rem system-ui,sans-serif;min-height:45px;padding:7px 13px;}
+    [data-arcade] .sg-list details[open]{border:1px solid var(--line-strong);border-radius:5px;}
+    [data-arcade] .sg-list details[open]>summary{border:none;border-bottom:1px solid var(--line-strong);border-radius:5px 5px 0 0;background:var(--surface-2);}
+    [data-arcade] .sg-list .sg-songs{padding:5px;gap:3px;}
+    [data-arcade] .sg-list .sg-card.sg-song{border:none;font:700 1rem system-ui,sans-serif;padding:7px 13px;min-height:45px;}
+    [data-arcade] .sg-list :is(.chev,.go){min-width:36px;padding:2px 6px;background:var(--gold);border-radius:4px;color:var(--on-sel);text-align:center;font-size:.95rem;}
+    [data-arcade] .sg-list details[open]>summary .chev{transform:rotate(90deg);}
+    [data-arcade] .nt-menu{grid-template-columns:minmax(0,1fr);max-width:780px;width:100%;margin:0 auto;gap:7px;}
+    [data-arcade] .nt-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-items:start;text-align:left;column-gap:12px;
       background:var(--surface);border:1px solid var(--line-strong);border-radius:5px;padding:7px 13px;min-height:45px;color:var(--text);font:700 1rem system-ui,sans-serif;}
-    [data-theme="musicland"] .nt-card .ic{display:none;}
-    [data-theme="musicland"] .nt-card small{grid-column:1;grid-row:2;color:var(--text-2);font-size:.85rem;}
-    [data-theme="musicland"] .nt-card::after{content:'▶';grid-column:2;grid-row:1/3;min-width:36px;text-align:center;background:var(--gold);color:var(--on-sel);border-radius:4px;padding:2px 6px;}
-    [data-theme="musicland"] .nt-card.lock{opacity:.58;}
-    [data-theme="musicland"] .nt-card.lock::after{content:'—';background:transparent;color:var(--text);}
+    [data-arcade] .nt-card .ic{display:none;}
+    [data-arcade] .nt-card small{grid-column:1;grid-row:2;color:var(--text-2);font-size:.85rem;}
+    [data-arcade] .nt-card::after{content:'▶';grid-column:2;grid-row:1/3;min-width:36px;text-align:center;background:var(--gold);color:var(--on-sel);border-radius:4px;padding:2px 6px;}
+    [data-arcade] .nt-card.lock{opacity:.58;}
+    [data-arcade] .nt-card.lock::after{content:'—';background:transparent;color:var(--text);}
     /* Keys: instrument · Record · Keyboard, then a big keyboard */
     #instSel{display:none;}
-    [data-theme="musicland"] body[data-tab="keys"] #instSel{display:inline-block;}
-    [data-theme="musicland"] #instBar .inst-btn{display:none;}
-    [data-theme="musicland"] body[data-tab="keys"] :is(#noteCard,#staffView){display:none !important;}
-    [data-theme="musicland"] body[data-tab="keys"] #pianoBar > :not(#pbRecGroup):not(#midiBtn):not(#pbParent){display:none !important;}
-    [data-theme="musicland"] body[data-tab="keys"] #pianoHost{--pv2-h:clamp(165px,35svh,284px);}
-    [data-theme="musicland"] body[data-tab="keys"] :is(#instBar,#pianoBar){display:flex;justify-content:center;gap:8px;}
-    [data-theme="musicland"] body[data-tab="keys"] .pv2-mini{display:none;}
+    [data-arcade] body[data-tab="keys"] #instSel{display:inline-block;}
+    [data-arcade] #instBar .inst-btn{display:none;}
+    [data-arcade] body[data-tab="keys"] :is(#noteCard,#staffView){display:none !important;}
+    [data-arcade] body[data-tab="keys"] #pianoBar > :not(#pbRecGroup):not(#midiBtn):not(#pbParent){display:none !important;}
+    [data-arcade] body[data-tab="keys"] #pianoHost{--pv2-h:clamp(165px,35svh,284px);}
+    [data-arcade] body[data-tab="keys"] :is(#instBar,#pianoBar){display:flex;justify-content:center;gap:8px;}
+    [data-arcade] body[data-tab="keys"] .pv2-mini{display:none;}
     /* Beat: four outlined cells, a track, then the mic row */
     .ml-beat{display:none;}
-    [data-theme="musicland"] .ml-beat{display:grid;width:min(100%,560px);gap:23px;margin-inline:auto;padding:20px 0;}
-    [data-theme="musicland"] #metroCanvas{display:none;}
+    [data-arcade] .ml-beat{display:grid;width:min(100%,560px);gap:23px;margin-inline:auto;padding:20px 0;}
+    [data-arcade] #metroCanvas{display:none;}
     .ml-beat-cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,3vw,21px);}
     .ml-beat-cell{display:grid;place-items:center;height:clamp(54px,14vw,88px);background:var(--surface);border:2px solid var(--cream);border-radius:7px;
       font:700 clamp(28px,8vw,50px)/1 Pixelify,ui-monospace,monospace;color:var(--text);}
@@ -145,46 +139,149 @@
     .ml-beat-track i{justify-self:center;width:2px;height:13px;background:var(--line-strong);transform:translateY(-7px);}
     .ml-beat-track i[data-active]{background:var(--now);width:4px;}
     .ml-beat-status{text-align:center;color:var(--text-2);min-height:1.35em;}
-    [data-theme="musicland"] body[data-tab="flow"] #controls{flex-direction:row;justify-content:center;flex-wrap:wrap;}
+    [data-arcade] body[data-tab="flow"] #controls{flex-direction:row;justify-content:center;flex-wrap:wrap;}
     /* phone: the five tabs share one row under the title */
     @media(max-width:620px){
-      [data-theme="musicland"] #headerRow{flex-direction:column;align-items:stretch;gap:6px;}
-      [data-theme="musicland"] #headerRow .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));}
-      [data-theme="musicland"] .tab{padding-inline:3px;font-size:clamp(.73rem,3.5vw,.88rem);}
+      [data-arcade] #headerRow{flex-direction:column;align-items:stretch;gap:6px;}
+      [data-arcade] #headerRow .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));}
+      [data-arcade] .tab{padding-inline:3px;font-size:clamp(.73rem,3.5vw,.88rem);}
     }
     /* screens drawn without a keyboard: the Songs list and the Notes menu */
-    [data-theme="musicland"] body.mode-songs:not(:has(#songsView.sg-open)) :is(#pianoBar,#pianoHost,#instBar),
-    [data-theme="musicland"] body[data-tab="notes"]:has(.nt-menu) :is(#pianoBar,#pianoHost,#instBar){display:none !important;}
-    /* Songs play: smaller banner, ‹ title ⚙︎, field into keys, Stop, sunset footer */
-    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview){gap:0;padding-bottom:0;}
-    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetBanner{height:clamp(65px,14svh,130px);}
-    [data-theme="musicland"] #songsView.sg-open .sg-gear{display:inline-flex;}
-    [data-theme="musicland"] #songsView.sg-open details.sg-grown>summary{display:none;}
-    [data-theme="musicland"] #songsView.sg-open .sg-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;min-height:63px;border-bottom:1px solid var(--line-strong);}
-    [data-theme="musicland"] #songsView.sg-open .sg-top .t{text-align:left;font:700 clamp(1.35rem,4vw,2.15rem) Pixelify,ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    [data-theme="musicland"] #songsView.sg-fallview .sg-kid{gap:7px;margin-block:8px;}
-    [data-theme="musicland"] #songsView.sg-fallview .sg-cue{min-height:39px;padding:4px 2px;border-top:1px solid var(--line);}
-    [data-theme="musicland"] #songsView.sg-fallview .sg-cue b{font:700 clamp(1.1rem,3vw,1.6rem) Pixelify,ui-monospace,monospace;}
-    [data-theme="musicland"] #songsView.sg-fallview .sg-canvas{border:1px solid var(--line-strong);border-bottom:none;border-radius:5px 5px 0 0;}
-    #sunsetFooter{display:none;}
-    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetFooter{display:block;height:clamp(28px,6svh,50px);
-      margin:0 calc(-1 * clamp(12px,3.4vw,36px));background:url(assets/sunset.webp) center 100%/cover no-repeat;}
-    @media(max-width:620px){
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview){padding-inline:8px;}
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) :is(#sunsetBanner,#sunsetFooter){margin-inline:-8px;}
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetBanner{height:clamp(58px,11svh,94px);}
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetBanner img{width:48px;bottom:5px;}
-      [data-theme="musicland"] #songsView.sg-open .sg-top{min-height:54px;gap:6px;}
-      [data-theme="musicland"] #songsView.sg-fallview .sg-kid{gap:4px;}
-      [data-theme="musicland"] #songsView.sg-fallview .sg-kid .sg-btn{font-size:clamp(.72rem,3.6vw,.92rem);padding-inline:4px;}
+    [data-arcade] body.mode-songs:not(:has(#songsView.sg-open)) :is(#pianoBar,#pianoHost,#instBar),
+    [data-arcade] body[data-tab="notes"]:has(.nt-menu) :is(#pianoBar,#pianoHost,#instBar){display:none !important;}
+    /* Songs arcade panel. The field and piano share the same horizontal inset. */
+    [data-arcade] body.mode-songs:has(#songsView.sg-open){gap:0;padding-bottom:0;}
+    [data-arcade] #songsView.sg-open,
+    [data-arcade] body.mode-songs:has(#songsView.sg-open) #pianoArea{
+      --panel-inset:clamp(4px,1.1vw,14px);
+      width:100%;max-width:none;padding-inline:var(--panel-inset);
+      border-inline:2px solid #0F193F;background:var(--page);
+      box-shadow:inset 1px 0 var(--line-strong),inset -1px 0 var(--line-strong);
     }
-    @media(max-height:710px){
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetBanner{height:55px;}
-      [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #sunsetFooter{height:25px;}
+    [data-arcade] #songsView.sg-open{
+      border-top:2px solid #0F193F;border-radius:10px 10px 0 0;
+      box-shadow:inset 0 1px var(--line-strong),inset 1px 0 var(--line-strong),inset -1px 0 var(--line-strong);
+      gap:0;
+    }
+    [data-arcade] body.mode-songs:has(#songsView.sg-open) #pianoArea{border-radius:0 0 10px 10px;}
+
+    [data-arcade] #songsView.sg-open .sg-top{
+      display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(9px,2vw,28px);
+      min-height:clamp(52px,7svh,68px);align-items:center;border-bottom:2px solid var(--line-strong);
+    }
+    [data-arcade] #songsView.sg-open .sg-top .t{
+      display:block;text-align:left;font:700 clamp(1.3rem,5.6vw,2.6rem)/1.02 Pixelify,ui-monospace,monospace;
+      overflow-wrap:anywhere;padding-block:5px;
+    }
+    [data-arcade] #songsView.sg-open #sgBack{
+      display:grid;place-items:center;min-width:44px;min-height:44px;padding:2px 8px;
+      background:var(--cream);color:var(--on-sel);border:2px solid #101941;border-radius:8px 4px;
+      box-shadow:inset 0 -3px #D8CCA8;font-size:1.45rem;line-height:1;
+    }
+    [data-arcade] #songsBelow .sg-btn,
+    [data-arcade] .sg-piano-actions .sg-btn{
+      font:700 clamp(.88rem,3.8vw,1.14rem)/1.1 Pixelify,ui-monospace,monospace;
+      min-height:44px;border-radius:7px 3px;box-shadow:inset 0 -2px #0F193F;
+    }
+    [data-arcade] #songsView.sg-fallview .sg-cue{
+      min-height:54px;padding:3px 8px;border-block:2px solid var(--line-strong);
+      display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;
+    }
+    [data-arcade] #songsView.sg-fallview .sg-cue b{
+      font:700 clamp(1.05rem,4vw,1.45rem)/1 Pixelify,ui-monospace,monospace;
+    }
+    [data-arcade] #songsView.sg-fallview .sg-canvas{border-radius:0;border-inline-color:var(--line);border-block:0;}
+    [data-arcade] body.mode-songs:has(#songsView.sg-open) #pianoHost{
+      margin-top:0;padding-top:5px;border-top:2px solid var(--line-strong);
+    }
+    [data-arcade] .pv2-w{border-radius:0 0 5px 5px;box-shadow:inset 0 -4px #D6C8A5,0 4px #0F193F;}
+    #sunsetFooter{display:none;}
+    [data-arcade] body.mode-songs:has(#songsView.sg-open) #sunsetFooter{
+      display:block;flex:none;aspect-ratio:1487 / 44;
+      margin-inline:calc(-1 * var(--scene-gutter));
+      background:url(assets/sunset-stage-desktop-footer.webp) center bottom / 100% auto no-repeat;
+      image-rendering:pixelated;
+    }
+    body.mode-songs:has(#songsView.sg-open) #songsBelow:not(:empty){
+      display:grid;justify-items:center;padding-block:6px;
+    }
+    #songsBelow :is(.sg-piano-entry,.sg-stop){grid-area:1/1;min-height:44px;}
+    #songsBelow .sg-piano-entry:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;}
+    #songsBelow .sg-piano-entry{border-color:var(--line-strong);}
+    body.mode-songs:has(#songsView.sg-piano-mode) #songsBelow:not(:empty){display:none;}
+    body.mode-songs:has(#songsView.sg-open) :is(#headerRow,.tabs),
+    body.mode-songs:has(#songsView.sg-open) > #themeSel{display:none !important;}
+    #songsView.sg-open .sg-gear{
+      display:inline-flex;min-height:44px;align-items:center;justify-content:center;
+      color:var(--text);padding-inline:10px;font-weight:700;
+    }
+    #songsView.sg-open details.sg-grown>summary{display:none;}
+    #songsView.sg-open details.sg-grown{
+      width:min(100%,680px);max-height:46svh;overflow:auto;margin:6px auto;padding:9px;
+      background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;
+    }
+    #songsView.sg-open details.sg-grown:not([open]){display:none;}
+    #songsView.sg-open .sg-kid{
+      display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+    }
+    #songsView.sg-open .sg-kid .sg-btn{
+      display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding-inline:3px;
+    }
+    .sg-option-row,.sg-piano-options{
+      display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin-block:6px;
+    }
+    .sg-piano-options{display:none;}
+    #songsView.sg-piano-mode .sg-piano-options{display:flex;}
+    #songsView.sg-piano-mode .sg-kid{display:grid;}
+    .sg-advanced{border-top:1px solid var(--line);padding:6px 0 2px;}
+    .sg-advanced summary{min-height:38px;padding:8px;color:var(--text-2);cursor:pointer;}
+    #sgAppearance #themeSel{position:static;transform:none;}
+    #songsView.sg-piano-mode .sg-piano-bar .sg-part-name{font-size:.85rem;color:var(--text-2);}
+    body:has(#songsView.sg-piano-mode) #pianoHost .pv2-kbd{display:none;}
+    .sg-timing-slot{min-width:0;text-align:center;flex:1;}
+    #sgQuickSpeed{min-height:44px;padding:4px 6px;font:700 .78rem/1.1 system-ui,sans-serif;}
+    #sgCountIn{font-size:1.35rem;color:var(--gold);}
+    .sg-timing{text-align:center;color:var(--text);font:700 clamp(.7rem,2.8vw,1.05rem)/1 Pixelify,monospace;}
+    .sg-timing[data-state="perfect"]{color:var(--gold);}
+    .sg-icon{
+      position:relative;display:inline-block;flex:none;width:16px;height:16px;color:inherit;pointer-events:none;
+    }
+    .sg-icon::before,.sg-icon::after{content:'';position:absolute;background:currentColor;}
+    .sg-icon-hear::before{inset:0;clip-path:polygon(1px 5px,5px 5px,10px 0,10px 16px,5px 11px,1px 11px);}
+    .sg-icon-hear::after{top:5px;left:12px;width:2px;height:6px;box-shadow:2px 0;}
+    .sg-icon-play::before{inset:1px 0 1px 2px;clip-path:polygon(0 0,4px 0,4px 2px,7px 2px,7px 4px,10px 4px,10px 6px,13px 6px,13px 8px,10px 8px,10px 10px,7px 10px,7px 12px,4px 12px,4px 14px,0 14px);}
+    .sg-icon-step::before{left:1px;bottom:2px;width:4px;height:4px;box-shadow:5px -4px,10px -8px;}
+    .sg-icon-piano{
+      color:var(--cream);border:2px solid currentColor;height:13px;
+      background:repeating-linear-gradient(90deg,var(--cream) 0 2px,var(--on-sel) 2px 3px);
+    }
+    .sg-icon-piano::before{
+      inset:0 auto auto 1px;width:2px;height:5px;background:var(--on-sel);box-shadow:4px 0 var(--on-sel),8px 0 var(--on-sel);
+    }
+    @media(min-width:940px) and (min-height:550px){
+      [data-arcade] body.mode-songs:has(#songsView.sg-open:not(.sg-piano-mode)){--song-dock:clamp(162px,17vw,200px);}
+      [data-arcade] #songsView.sg-open:not(.sg-piano-mode) :is(.sg-field,.sg-cue),
+      [data-arcade] body.mode-songs:has(#songsView.sg-open:not(.sg-piano-mode)) #pianoHost{margin-right:var(--song-dock);}
+      [data-arcade] body.mode-songs:has(#songsView.sg-open:not(.sg-piano-mode)) #pianoArea{position:relative;}
+      [data-arcade] body.mode-songs:has(#songsView.sg-open:not(.sg-piano-mode)) #songsBelow:not(:empty){
+        position:absolute;right:var(--panel-inset);bottom:0;width:calc(var(--song-dock) - 10px);
+        padding:5px 0 0;
+      }
+      [data-arcade] #songsBelow :is(.sg-piano-entry,.sg-stop){width:100%;}
+    }
+    @media(max-width:620px){
+      [data-arcade] #sunsetBanner{
+        aspect-ratio:852 / 268;background-image:url(assets/sunset-stage-phone.webp);
+      }
+      [data-arcade] body.mode-songs:has(#songsView.sg-open) #sunsetFooter{
+        aspect-ratio:852 / 148;background-image:url(assets/sunset-stage-footer.webp);
+      }
+    }
+    @media(min-width:760px) {
+      [data-arcade] body.mode-songs:has(#songsView.sg-open.sg-fallview) #pianoHost{--pv2-h:clamp(112px,17svh,172px);}
     }
     body.mode-songs:has(#songsView.sg-open.sg-fallview) #pianoHost{--pv2-h:clamp(108px,18svh,153px);}
     @media(min-width:621px){body.mode-songs:has(#songsView.sg-open.sg-fallview) #pianoHost{--pv2-h:clamp(120px,22svh,200px);}}
-    #storyAccent canvas{width:48px;height:48px;image-rendering:pixelated;display:block;}
 
     /* Falling notes with a song open: the field, the keys and Stop come first.
        Grown-up keyboard settings keep only range, Keyboard status and ⚙︎;
@@ -192,14 +289,153 @@
     body.mode-songs:has(#songsView.sg-open.sg-fallview) #pianoBar:not(.in-grown){display:none !important;}
     body.mode-songs:has(#songsView.sg-open.sg-fallview) #pianoHost .pv2-mini{display:none;}
     #pianoBar.in-grown{display:flex;margin-top:8px;}
-    #songsBelow{display:none;justify-content:center;padding:4px 0 2px;}
-    body.mode-songs:has(#songsView.sg-open.sg-fallview) #songsBelow{display:flex;}
-    [data-theme="musicland"] body.mode-songs:has(#songsView.sg-open.sg-fallview) #headerRow{display:none !important;}
+    #songsBelow{display:none;justify-content:center;}
+    body.mode-songs:has(#songsView.sg-piano-mode) :is(#headerRow,#pianoHost .pv2-mini),
+    body.mode-songs:has(#songsView.sg-piano-mode) #pianoBar:not(.in-grown){display:none !important;}
+    body.mode-songs:has(#songsView.sg-piano-mode) #pianoHost{
+      --pv2-h:clamp(82px,16svh,135px);margin-top:0;
+    }
+    #pianoHost.centered-piano .pv2-w[data-m="60"] .pv2-lbl::after{
+      content:'C4';display:block;text-align:center;font:700 .65rem/1.15 system-ui,sans-serif;
+    }
+    #pianoHost.centered-piano{max-width:760px;margin-inline:auto;}
+    #pianoHost.centered-piano .pv2-b{height:62%;}
+    body.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoHost.centered-piano{
+      --pv2-h:clamp(110px,20svh,180px);
+    }
+    #songsView.sg-piano-mode:has(~ #pianoArea #pianoHost.centered-piano) .sg-piano-targets{
+      width:min(100%,760px);justify-self:center;
+    }
+    [data-arcade] #songsView.sg-piano-mode .sg-cue{display:none;}
+    [data-arcade] #songsView.sg-piano-mode .sg-piano-practice{
+      gap:0;grid-template-columns:minmax(0,1fr) auto;
+    }
+    [data-arcade] .sg-piano-bar{
+      grid-column:1/-1;padding:6px 2px;border-bottom:2px solid var(--line-strong);
+    }
+    [data-arcade] .sg-piano-message{
+      text-align:left;align-content:center;margin:4px 0;padding-inline:6px;min-height:38px;
+      font:700 clamp(1rem,4vw,1.4rem)/1.12 Pixelify,ui-monospace,monospace;
+    }
+    [data-arcade] .sg-piano-count{padding-inline:6px;}
+    [data-arcade] .sg-piano-targets{
+      grid-column:1/-1;align-items:center;min-height:clamp(146px,27svh,280px);
+      border-radius:0;border-top:2px solid var(--line-strong);border-bottom:3px solid var(--now);
+      background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 12.5%),var(--stage);
+    }
+    [data-arcade] .sg-piano-note{
+      --tile:color-mix(in srgb,var(--c) 64%,var(--cream));
+      background:var(--tile);color:var(--on-sel);border-color:var(--c);border-radius:8px 4px;
+      box-shadow:inset 0 -5px color-mix(in srgb,var(--c) 70%,#10183D),0 4px #10183D;
+      padding:10px 14px;
+    }
+    [data-arcade] .sg-piano-note .sg-oct{
+      background:#10183D;width:14px;height:14px;
+    }
+    @media(max-height:740px) and (min-width:940px){
+      [data-arcade] .sg-piano-targets{min-height:clamp(135px,24.5svh,180px);}
+    }
+    @media(max-height:720px) and (max-width:939px){
+      [data-arcade] body.mode-songs:has(#songsView.sg-piano-mode) #pianoHost{
+        --pv2-h:clamp(80px,14svh,100px);
+      }
+      [data-arcade] .sg-piano-targets{min-height:clamp(132px,22svh,166px);}
+      body.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoHost.centered-piano{
+        --pv2-h:clamp(106px,17svh,122px);
+      }
+    }
+    .sg-piano-source{
+      display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding-inline:4px;
+    }
+    .sg-piano-source .sg-btn{min-height:44px;}
+    #sgPianoPart{min-height:44px;}
+    #songsView.sg-piano-mode .sg-piano-targets{
+      flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    }
+    .sg-piano-cards,.sg-piano-result:not([hidden]){
+      display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:clamp(8px,3vw,20px);
+    }
+    .sg-piano-result .sg-btn{min-height:44px;}
+    .sg-piano-note small{font:700 clamp(.68rem,2.5vw,.88rem)/1.1 system-ui,sans-serif;}
+    @media(max-width:620px) and (max-height:720px){
+      [data-arcade] .sg-piano-targets{padding-block:7px;}
+      [data-arcade] .sg-piano-note{min-height:104px;padding-block:7px;gap:5px;}
+    }
+    @media(max-width:460px){
+      [data-arcade] .sg-piano-input{font-size:.76rem;}
+      [data-arcade] .sg-piano-actions .sg-btn{font-size:.86rem;padding-inline:5px;}
+    }
+    [data-arcade] body.mode-songs:has(#songsView.sg-open.sg-fallview) #headerRow{display:none !important;}
     @media(max-height:760px),(max-width:600px){
       body.mode-songs:has(#songsView.sg-open.sg-fallview) #headerRow,
       body.mode-songs:has(#songsView.sg-open.sg-fallview) .tabs{display:none !important;}
       body.mode-songs:has(#songsView.sg-open.sg-fallview){justify-content:flex-start;}
     }
+    :root[data-theme="cyber"]{
+      --page:#10122F;--stage:#070922;--surface:#131737;--surface-2:#22294B;--line:#3346A1;--line-strong:#8791C7;
+      --text:#F5F7FF;--text-2:#CCD5F6;--text-3:#A0ACD8;--accent:#5FF6F1;--sel:#FF71DB;--on-sel:#160B2A;
+      --primary:#65F7F0;--on-primary:#110E29;--gold:#FCE263;--staff:#D7DFF9;--fade:#A0ACD8;--hit:#65F7F0;
+      --chord:#FCE263;--now:#65F7F0;--today-bg:transparent;--cream:#EDF2FF;
+      --pv2-white:#EDF2FF;--pv2-black:#151933;--pv2-mini-bg:#10122F;--pv2-mini-line:#3346A1;
+      --pv2-mini-w:#343A62;--pv2-mini-b:#08091D;--pv2-win:#65F7F0;--pv2-shadow:none;
+      --chrome:linear-gradient(#F3F5FF,#ACB6DC 54%,#DEE4FC);
+    }
+    html[data-theme="cyber"]{background:#07091B;}
+    [data-theme="cyber"] body{background:linear-gradient(#090B24,#141543);}
+    [data-theme="cyber"] #sunsetBanner{
+      aspect-ratio:1487 / 216;
+      background:#090B28 url(assets/cyber-stage.webp) center 55% / 100% auto no-repeat;
+      image-rendering:auto;
+    }
+    [data-theme="cyber"] body.mode-songs:has(#songsView.sg-open) #sunsetFooter{
+      aspect-ratio:1487 / 58;
+      background:
+        linear-gradient(160deg,transparent 46%,#505CE4 49%,transparent 52%) 0 0 / 58px 100%,
+        linear-gradient(#1F286B 1px,transparent 1px) 0 0 / 100% 9px,
+        linear-gradient(#101336,#07091B);
+      border-top:2px solid #FF71DB;
+    }
+    [data-theme="cyber"] #songsView.sg-open,
+    [data-theme="cyber"] body.mode-songs:has(#songsView.sg-open) #pianoArea{border-inline-color:#7782BB;}
+    [data-theme="cyber"] #songsView.sg-open{border-top-color:#B7C1F1;}
+    [data-theme="cyber"] #songsView.sg-open .sg-top{
+      margin-inline:calc(-1 * var(--panel-inset));padding-inline:var(--panel-inset);
+      background:var(--chrome);color:var(--on-sel);
+      box-shadow:inset 0 1px #F5F7FF,inset 0 -2px #555F93;
+    }
+    [data-theme="cyber"] #songsView.sg-open .sg-top .t{
+      color:var(--on-sel);font-family:system-ui,sans-serif;font-style:italic;font-weight:900;
+    }
+    [data-theme="cyber"] #songsView.sg-open #sgBack{
+      background:var(--chrome);border-color:#4C588B;box-shadow:inset 0 -2px #7B89B8;
+    }
+    [data-theme="cyber"] :is(.tab.active,.sg-btn.sel,.pb-btn.sel){
+      background:var(--sel);color:var(--on-sel);border-color:#FFB3EC;
+    }
+    [data-theme="cyber"] #songsBelow .sg-btn{
+      background:linear-gradient(#2B355E,var(--surface));border-color:var(--line-strong);
+      font:italic 800 clamp(.75rem,3vw,1rem)/1.08 system-ui,sans-serif;
+    }
+    [data-theme="cyber"] #songsBelow .sg-btn.sel{
+      background:var(--sel);color:var(--on-sel);border-color:#FFB3EC;
+      box-shadow:inset 0 -2px #A43A88,0 0 8px #FF71DB66;
+    }
+    [data-theme="cyber"] .pv2-w{
+      background:var(--chrome);box-shadow:inset 0 -4px #8493B9,0 4px #080B24;
+    }
+    [data-theme="cyber"] .pv2-b{
+      background:linear-gradient(90deg,#19233D,#0D1027);border-color:#727CAB;box-shadow:inset 0 -4px #06071B;
+    }
+    [data-theme="cyber"] .pv2 .pv2-w .pv2-lbl{
+      font:italic 900 clamp(15px,3.6vw,24px)/1 system-ui,sans-serif !important;
+    }
+    @media(max-width:620px){
+      [data-theme="cyber"] #sunsetBanner{aspect-ratio:2172 / 724;}
+      [data-theme="cyber"] #songsBelow .sg-btn{font-size:clamp(.65rem,2.9vw,.9rem);}
+    }
+    [data-arcade] .sg-song-icon,
+    html:not([data-arcade]) .sg-kid .sg-icon{display:none;}
+
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
     body{
       min-height:100vh;min-height:100dvh;background:var(--page);color:var(--text);
@@ -311,10 +547,21 @@
     .pb-btn.sel{background:var(--sel);color:#fff;}
     .pb-btn:disabled{opacity:.3;cursor:default;}
     #pbRange{align-self:center;min-width:5.6em;text-align:center;font-size:.76rem;font-weight:700;color:var(--text-2);font-variant-numeric:tabular-nums;}
-    #themeSel .pb-btn{font-size:.72rem;padding:4px 9px;}
-    #storyAccent{display:none;}
+    #themeSel{
+      display:flex;gap:3px;margin:0 auto;padding:3px;border:1px solid var(--line-strong);
+      border-radius:8px;background:var(--stage);width:max-content;z-index:3;
+    }
+    #themeSel .pb-btn{
+      min-height:44px;font:700 .84rem/1 system-ui,sans-serif;color:var(--text);padding:0 12px;
+    }
+    #themeSel .pb-btn[aria-pressed="true"]{color:var(--on-sel);background:var(--sel);}
+    #themeSel :focus-visible{outline:2px solid var(--now);outline-offset:1px;}
+    [data-arcade] body{position:relative;}
+    [data-arcade] #themeSel{position:absolute;top:6px;left:50%;transform:translateX(-50%);}
+    @media(max-width:400px){
+      #themeSel .pb-btn{padding-inline:6px;}
+    }
     .theme-swap *,.theme-swap *::before,.theme-swap *::after{transition:none !important;}   /* colours swap at once on a theme change */
-    [data-theme="storybook"] #storyAccent:not(:empty){display:block;height:40px;}
     #pbRec.on{background:var(--primary);color:#fff;animation:recblink 1s infinite;}
     #soundBadge{font-size:.68rem;color:var(--text-2);min-width:0;}
     #midiBtn{border:1px solid var(--sel);background:var(--surface);font-size:.72rem;}
@@ -569,16 +816,15 @@
     </div>
   </div>
 
-  <div id="sunsetBanner" aria-hidden="true"><img src="assets/bunny.png" alt=""></div>
+  <div id="sunsetBanner" aria-hidden="true"></div>
+  <div class="pb-group" id="themeSel" role="group" aria-label="Appearance">
+    <button type="button" class="pb-btn" data-look="studio">Classic</button>
+    <button type="button" class="pb-btn" data-look="musicland">Y2K</button>
+    <button type="button" class="pb-btn" data-look="cyber">Cyber</button>
+  </div>
   <div id="headerRow">
     <h1>🎵 Pitch Trainer</h1>
     <img id="avatarBadge" alt="Your avatar">
-    <div class="pb-group" id="themeSel" role="group" aria-label="Appearance">
-      <button class="pb-btn" data-look="studio">Studio</button>
-      <button class="pb-btn" data-look="storybook">Storybook</button>
-      <button class="pb-btn" data-look="musicland">Musicland</button>
-    </div>
-    <span id="storyAccent" aria-hidden="true"></span><!-- Storybook character accent: artwork from Codex (unnamed characters) -->
   </div>
 
   <div class="tabs">
@@ -803,8 +1049,8 @@
     </div>
     <div id="pianoHost"></div>
     <div id="songsBelow"></div>
-    <div id="sunsetFooter" aria-hidden="true"></div>
   </div>
+  <div id="sunsetFooter" aria-hidden="true"></div>
 
   <div id="controls">
     <button class="btn btn-start" id="startBtn">🎤 Start</button>
@@ -1081,15 +1327,17 @@
     let p=null; try{ p=JSON.parse(localStorage.getItem(PREFS_KEY)); }catch(e){}
     p=p&&typeof p==='object'?p:{};
     const k=p.kb&&typeof p.kb==='object'?p.kb:{};
+    const theme=p.theme==='storybook'?'studio':['studio','musicland','cyber'].includes(p.theme)?p.theme:'musicland';
     return {
-      view:['fall','lane','score'].includes(p.view)?p.view:'lane',        // Rhythm lane by default
-      theme:['studio','storybook','musicland'].includes(p.theme)?p.theme:'studio',
+      view:['fall','lane','score'].includes(p.view)?p.view:theme==='studio'?'lane':'fall',
+      theme,
       kb:{ start:Number.isInteger(k.start)&&k.start>=21&&k.start<=108?k.start:55,     // G3…
            view:Number.isInteger(k.view)&&k.view>=5&&k.view<=36?k.view:8 },          // …to G4: 8 white keys
     };
   }
   const prefs=loadPrefs();
   function savePrefs(){ try{ localStorage.setItem(PREFS_KEY,JSON.stringify(prefs)); }catch(e){} }
+  const isArcade=()=>prefs.theme==='musicland'||prefs.theme==='cyber';
   // canvas colours: read the theme tokens ONCE per change, never per frame
   let palette=null;
   const beatShown={beat:-2,bpm:-1,pending:false,st:null};   // what the Musicland Beat cells show (see paintBeatCells)
@@ -1097,45 +1345,38 @@
     const root=document.documentElement;
     root.classList.add('theme-swap'); prefs.theme=t; root.dataset.theme=t;
     updateCents.ctr=undefined; beatShown.beat=-2; beatShown.bpm=-1;   // repaint the Musicland meter/beat cells on the next frame
+    root.toggleAttribute('data-arcade',isArcade());
     setTimeout(()=>root.classList.remove('theme-swap'),60);
     const cs=getComputedStyle(document.documentElement), v=n=>cs.getPropertyValue(n).trim();
     palette={ stage:v('--stage'), staff:v('--staff'), line:v('--line-strong'), line2:v('--line-strong'), grid:v('--line'),
       text:v('--text'), text2:v('--text-2'), clef:v('--text-2'), gold:v('--gold'), fade:v('--fade'), now:v('--now'), chord:v('--chord') };
     const meta=document.querySelector('meta[name=theme-color]'); if(meta) meta.setAttribute('content',v('--page'));
     document.querySelectorAll('#themeSel .pb-btn').forEach(b=>{ const on=b.dataset.look===t; b.classList.toggle('sel',on); b.setAttribute('aria-pressed',String(on)); });
-    paintMusiclandBunny(t);
-    arrangeShell(t);
+    arrangeShell();
   }
-  // Musicland (Sunset Stage): title and tabs share one row; the look switch is a
-  // grown-up setting, so it moves to the ⚙︎-hold page. Other looks: as before.
-  function arrangeShell(t){
-    const hdr=document.getElementById('headerRow'), tabs=document.querySelector('.tabs'), sel=document.getElementById('themeSel');
-    const stats=document.getElementById('statsView'); if(!hdr||!tabs||!sel||!stats) return;
-    tabs.querySelectorAll('.tab').forEach(b=>{ if(!b.dataset.label) b.dataset.label=b.textContent;
-      b.textContent=t==='musicland'?b.dataset.label.replace(/^[^A-Za-z]+/,'').trim():b.dataset.label; });
+  function arrangeShell(){
+    const hdr=document.getElementById('headerRow'), tabs=document.querySelector('.tabs');
+    const arcade=isArcade();
+    tabs.querySelectorAll('.tab').forEach(b=>{
+      if(!b.dataset.label) b.dataset.label=b.textContent;
+      b.textContent=arcade?b.dataset.label.replace(/^[^A-Za-z]+/,'').trim():b.dataset.label;
+    });
     const sb=document.getElementById('startBtn');
-    if(sb&&sb.classList.contains('btn-start')) sb.textContent=t==='musicland'?'Start mic':'🎤 Start';
-    if(t==='musicland'){ if(tabs.parentNode!==hdr) hdr.appendChild(tabs); if(sel.parentNode!==stats) stats.insertBefore(sel,stats.firstChild); }
-    else{ if(tabs.parentNode===hdr) hdr.after(tabs); if(sel.parentNode!==hdr) hdr.insertBefore(sel,document.getElementById('storyAccent')); }
-  }
-  // Musicland's guide: the Beat Hive pixel bunny (same 16×16 sprite, ~/beat-hive CHARS.bunny)
-  const BUNNY={pal:['#FFF6EA','#F58BA8','#1b2410'],px:["...111....111...","...121....121...","...121....121...","...121....121...","...111....111...","..111111111111..",".11111111111111.",".11331111113311.",".11331111113311.",".11111111111111.",".11111122111111.","..111111111111..","...1111111111...","...1111111111...","..111111111111..","..111......111.."]};
-  function paintMusiclandBunny(t){
-    const slot=document.getElementById('storyAccent'); if(!slot) return;
-    if(t!=='musicland'){ if(slot.querySelector('canvas')) slot.innerHTML=''; return; }
-    if(slot.querySelector('canvas')) return;
-    const c=document.createElement('canvas'); c.width=16; c.height=16; const g=c.getContext('2d');
-    BUNNY.px.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(ch!=='.'){ g.fillStyle=BUNNY.pal[+ch-1]; g.fillRect(x,y,1,1); } }));
-    slot.innerHTML=''; slot.appendChild(c);
+    sb.textContent=sb.classList.contains('btn-stop')
+      ? (arcade?'Stop mic':'⏹ Stop')
+      : (arcade?'Start mic':'🎤 Start');
+    if(arcade){ if(tabs.parentNode!==hdr) hdr.appendChild(tabs); }
+    else if(tabs.parentNode===hdr) hdr.after(tabs);
   }
   applyTheme(prefs.theme);
   let level=MC.getLevel(), labelOverride=null, twoRow=false, zoomView=null;
-  let kb=null;
+  let kb=null, pianoPractice=false;
+  const centeredPiano=()=>pianoPractice&&currentMode==='songs'&&level.id==='sprout';
   let keyGeo=null;                                   // Falling notes key geometry (see keyRects)
   let retargetSongs=null;                            // set once Songs exists: re-lights + scrolls to the current target
 
   function pianoCfg(){
-    const isDrum=currentInstrument==='drum', listen=currentMode==='listen';
+    const isDrum=currentInstrument==='drum', listen=currentMode==='listen', centered=centeredPiano();
     // Listen, Dad's register in Together, or 🧠 Notes (octave cards need C3–C6)
     const wide=listen||(togetherWide&&currentMode==='songs')||currentMode==='notes';
     // Songs lesson view: starts at G3–G4 (her saved position after that), over
@@ -1144,21 +1385,24 @@
     const range=wide?[Math.min(level.range[0],48),Math.max(level.range[1],84)]:lesson?[Math.min(level.range[0],36),Math.max(level.range[1],84)]:level.range;
     // keys narrower than ~30px are too small for a finger
     const fit=Math.max(7,Math.floor((pianoHost.clientWidth||360)/30));
-    const mlListen=listen&&prefs.theme==='musicland';                 // Musicland Listen: one octave beside the staff
+    const mlListen=listen&&isArcade();                 // Musicland Listen: one octave beside the staff
     // Sprout songs live in C4–C5 (the classroom bell set): the lesson keyboard always shows
     // all eight of those white keys, whatever zoom or width, so the target is never cut off
     const sproutLesson=lesson&&level.id==='sprout';
-    const view=mlListen?8:sproutLesson?Math.max(8,Math.min(prefs.kb.view,fit)):lesson?Math.min(prefs.kb.view,fit):level.id==='sprout'&&!wide?8:Math.min(zoomView||Math.max(level.view,15),fit);
+    const view=centered?(pianoHost.clientWidth<480?9:11):mlListen?8:sproutLesson?Math.max(8,Math.min(prefs.kb.view,fit)):lesson?Math.min(prefs.kb.view,fit):level.id==='sprout'&&!wide?8:Math.min(zoomView||Math.max(level.view,15),fit);
     const two=twoRow&&level.id!=='sprout'&&!listen;
+    const home=centered?stepWhite(60,-Math.floor(view/2)):null;
+    pianoHost.classList.toggle('centered-piano',centered);
     pianoHost.classList.toggle('sprout',level.id==='sprout'&&!wide);
     pianoHost.classList.toggle('two',two);
     return {
-      range, view, twoRow:two,
+      range:centered?[home,72]:range,
+      view, twoRow:two, blackKeyRatio:centered ? .55 : .62,
       // 🧠 Notes asks "which note is this?" — names on the keys would give it away
-      labels:isDrum||currentMode==='notes'?'none':(labelOverride||(prefs.theme==='musicland'?'solfege':level.labels)),
+      labels:isDrum||currentMode==='notes'?'none':(labelOverride||(isArcade()?'solfege':level.labels)),
       colorAmt:level.colorAmt,
-      minimap:wide||lesson||level.minimap,
-      start:sproutLesson?sproutStart(view):lesson?prefs.kb.start:mlListen?60:undefined,          // other modes keep wherever the keys are
+      minimap:!centered&&(wide||lesson||level.minimap),
+      start:centered?home:sproutLesson?sproutStart(view):lesson?prefs.kb.start:mlListen?60:undefined,          // other modes keep wherever the keys are
       levelClass:level.id,
       labelFn:isDrum?(m=>{const b=NOTE_BARE[m%12];return DRUM_LABELS[b]||b;}):null,
     };
@@ -1196,7 +1440,7 @@
         keyGeo=null;
         if(!v||!v.auto) rebuildKeyMap();
         // she slid or zoomed the Songs keyboard: remember it (the app scrolling to a note doesn't count)
-        if(lessonKb()&&!(v&&v.auto)){ prefs.kb.start=kb.start; savePrefs(); }
+        if(lessonKb()&&!centeredPiano()&&!(v&&v.auto)){ prefs.kb.start=kb.start; savePrefs(); }
         drawRange();
       }});
       rebuildKeyMap();
@@ -1221,7 +1465,7 @@
     const span=kb.view*(pianoHost.classList.contains('two')?2:1);
     let end=kb.start; for(let i=1;i<span&&end<kb.range[1];i++) end=stepWhite(end,1);
     el.textContent=keyName(kb.start)+' – '+keyName(end);
-    const zin=document.getElementById('pbZoomIn'); if(zin) zin.disabled=sproutLessonKb()&&kb.view<=8;
+    const zin=document.getElementById('pbZoomIn'); if(zin) zin.disabled=centeredPiano()||(sproutLessonKb()&&kb.view<=8);
   }
   function syncPianoBar(){
     document.querySelectorAll('#pbLevel .pb-btn').forEach(b=>b.classList.toggle('sel',b.dataset.level===level.id));
@@ -1229,7 +1473,7 @@
     document.getElementById('pbLabels').textContent=LABEL_ICON[labelOverride||level.labels];
     document.getElementById('pbRows').disabled=sprout;
     document.getElementById('pbRows').classList.toggle('sel',twoRow&&!sprout);
-    document.getElementById('pbZoomOut').disabled=sprout&&!lessonKb();
+    document.getElementById('pbZoomOut').disabled=centeredPiano()||(sprout&&!lessonKb());
     document.getElementById('pbZoomIn').disabled=sprout&&!lessonKb();
   }
   // Chrome only counts touch *pointerup* (not pointerdown) as a user gesture,
@@ -1256,6 +1500,7 @@
   const pianoMode=()=>currentMode==='keys'||currentMode==='songs'||currentMode==='notes';
   function onPianoDown(m){
     if(!pianoMode()) return;
+    if(currentMode==='songs'&&songs.pianoMicActive) return;
     if(isDadInput()){ const ac=ensureKbCtx(); Sound.use(ac); Sound.noteOnAs('parent',m,85); return; }
     const ac=ensureKbCtx(), bare=NOTE_BARE[m%12], oct=MC.octaveOf(m);
     const go=()=>playKeyNote(bare,MC.midiToFreq(m),oct);
@@ -1311,6 +1556,8 @@
   });
 
   // ── Songs tab (songs.js) ──────────────────────────────────────────────
+  let pianoMidiState='idle';
+  function connectPianoMidi(){ ensureKbCtx(); Midi.connect(); }
   const songs=Songs.create({
     host:document.getElementById('songsView'),
     getKb:()=>kb, getLevel:()=>level,
@@ -1340,13 +1587,22 @@
     // Grown-ups panel open: the real keyboard bar (range, MIDI, ⚙︎ hold) moves inside it; closed: back home
     kbSettings:into=>{
       const bar=document.getElementById('pianoBar');
+      const appearance=document.getElementById('themeSel');
+      if(into){
+        into.querySelector('#sgAppearance').appendChild(appearance);
+        into=into.querySelector('.sg-advanced');
+      } else if(appearance.parentNode!==document.body){
+        document.getElementById('headerRow').before(appearance);
+      }
       if(into){ if(!bar._home){ bar._home=bar.parentNode; bar._next=bar.nextSibling; } into.appendChild(bar); bar.classList.add('in-grown'); }
       else if(bar._home){ bar._home.insertBefore(bar,bar._next); bar._home=null; bar.classList.remove('in-grown'); }
     },
+    getPianoMidiState:()=>pianoMidiState,
+    connectPianoMidi,
     songRange:()=>[Math.min(level.range[0],36),Math.max(level.range[1],84)],   // = the Songs keyboard: songs keep their octave
-    getLabels:()=>labelOverride||(prefs.theme==='musicland'?'solfege':level.labels),
-    shelfList:()=>prefs.theme==='musicland',
-    plainLabels:()=>prefs.theme==='musicland',
+    getLabels:()=>labelOverride||(isArcade()?'solfege':level.labels),
+    shelfList:isArcade,
+    plainLabels:isArcade,
     audio:()=>ensureKbCtx(),
     playNote:(ac,m,when,dur,o)=>Sound.schedule(m,when,dur,o),
     cancelNotes:tag=>Sound.cancel(tag),
@@ -1359,6 +1615,18 @@
     todayCard:()=>today.card(),
     openToday:()=>startToday(),
     busy:()=>echo.active||today.busy,              // Echo / Today own the view: don't redraw the shelf over it
+    setPianoTarget:m=>{
+      if(!kb) return;
+      if(centeredPiano()){
+        const home=kb.range[0], last=stepWhite(home,kb.view-1);
+        if((m==null||m<=last)&&kb.start!==home) kb.startAt(home,{auto:true});
+      }
+      kb.setTarget(m);
+    },
+    onPianoPractice:on=>{
+      pianoPractice=on;
+      if(currentMode==='songs'&&level.id==='sprout') updateKeyLabels();
+    },
     onTogether:on=>{
       togetherWide=on; updateKeyLabels();
       if(on){
@@ -1434,6 +1702,8 @@
   // Outside Keys/Songs she can still just play.
   const midiBtn=document.getElementById('midiBtn');
   Midi.onStatus(st=>{
+    pianoMidiState=st.state;
+    songs.updatePianoInput();
     midiBtn.classList.toggle('na',st.state==='unsupported');
     midiBtn.classList.toggle('on',st.state==='connected');
     midiBtn.textContent=st.state==='connected'?'🎹 '+(st.names[0]||'Keyboard').slice(0,18)
@@ -1442,7 +1712,7 @@
     midiBtn.title=st.state==='waiting'?'No keyboard found — plug in USB, or pair Bluetooth in Audio MIDI Setup'
                  :st.state==='unsupported'?'Use Chrome on the computer for a real keyboard':'Her keyboard';
   });
-  midiBtn.addEventListener('click',()=>{ ensureKbCtx(); Midi.connect(); });
+  midiBtn.addEventListener('click',connectPianoMidi);
   let lastMidiVel=null;       // velocity of her latest key → Songs timing/dynamics feedback
   const midiOnKb=new Set();   // her keys currently held down on the on-screen piano
   Midi.onNote((m,vel,isOn)=>{
@@ -1458,7 +1728,7 @@
     if(pianoMode()||(!isOn&&midiOnKb.has(m))){
       inputFromMidi=true;                          // her keyboard — never Dad's part
       try{
-        if(isOn){ if(kb&&!songs.together) kb.scrollTo(m); midiOnKb.add(m); lastMidiVel=vel; kb?kb.press(m):onPianoDown(m); }
+        if(isOn){ if(kb&&!songs.together&&!centeredPiano()) kb.scrollTo(m); midiOnKb.add(m); lastMidiVel=vel; kb?kb.press(m):onPianoDown(m); }
         else { midiOnKb.delete(m); kb?kb.release(m):onPianoUp(m); }
       } finally { inputFromMidi=false; }
     } else {
@@ -1543,9 +1813,10 @@
   document.getElementById('pbZoomIn') .addEventListener('click',()=>zoomKb(-1));
   document.getElementById('themeSel').addEventListener('click',e=>{
     const b=e.target.closest('.pb-btn'); if(!b||b.dataset.look===prefs.theme) return;
-    if(currentMode==='songs'&&songs.running) return;      // keep a running performance stable — Stop first
-    applyTheme(b.dataset.look); savePrefs(); songs.redraw(); updateKeyLabels();
-    if(currentMode==='songs') songs.refresh();
+    applyTheme(b.dataset.look); savePrefs();
+    if(currentMode==='songs') songs.appearance();
+    updateKeyLabels();
+    if(currentMode==='songs') songs.redraw();
   });
   // Listen → Songs, as drawn in the Sunset Stage Listen screen
   document.getElementById('practiceLink').addEventListener('click',()=>setMode('songs'));
@@ -2270,7 +2541,7 @@
     ctx.save(); ctx.scale(dpr,dpr);
 
     // ── Background ──
-    ctx.fillStyle=prefs.theme==='musicland'&&palette?palette.stage:'#06060f'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle=isArcade()&&palette?palette.stage:'#06060f'; ctx.fillRect(0,0,W,H);
     if(bgFrac>0){
       const[br,bg,bb]=hexRgb(BEAT_COLS[Math.max(0,currentBeat)]);
       ctx.fillStyle=`rgba(${br},${bg},${bb},${(bgFrac*.10).toFixed(3)})`;
@@ -2835,7 +3106,7 @@
       }
 
       isRunning=true;
-      startBtn.textContent=prefs.theme==='musicland'?'Stop mic':'⏹ Stop'; startBtn.className='btn btn-stop';
+      startBtn.textContent=isArcade()?'Stop mic':'⏹ Stop'; startBtn.className='btn btn-stop';
       hint.textContent=currentMode==='flow'
         ?'🎵 Play music or clap — detecting beat!':'🎤 Listening — sing or play!';
       rafId=requestAnimationFrame(loop);
@@ -2854,7 +3125,7 @@
     listenTracker.reset();
     clearPiano();updateDisplay(null);
     if(currentMode!=='flow') updateStaff(null);
-    startBtn.textContent=prefs.theme==='musicland'?'Start mic':'🎤 Start'; startBtn.className='btn btn-start';
+    startBtn.textContent=isArcade()?'Start mic':'🎤 Start'; startBtn.className='btn btn-start';
     hint.textContent=currentMode==='flow'
       ?'Tap Start, play music or clap to detect beat':'Tap Start, then sing any note';
   }

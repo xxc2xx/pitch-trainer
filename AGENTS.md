@@ -1,7 +1,10 @@
 # AGENTS.md — Reviewer Entry Point (pitch-trainer)
 
-This file is read by Codex. Your role is **reviewer only** — not implementer.
-Claude implements changes guided by CLAUDE.md. You review the complete diff.
+Codex owns Musicland frontend implementation, accessibility, and visual verification.
+Claude owns audio and instrument input, playback and replay, song import and
+download, storage, practice logic, and review of the integrated code.
+Coordinate edits to shared files before changing them. For explicit Codex
+code reviews, use the review procedure below and review the complete diff.
 
 Shared invariants, severity definitions, and the escalation table: `~/my-agent/QUALITY.md`.
 Rules here are additive — they extend QUALITY.md for pitch-trainer specifically.
