@@ -156,6 +156,27 @@
   .sg-kidfb li i{display:grid;place-items:center;min-width:46px;height:30px;padding:0 6px;border-radius:15px;background:var(--c);color:#111;font:800 .9rem/1 inherit;font-style:normal;}
   .sg-kidfb li .ok{color:var(--now);} .sg-kidfb li .meh{color:var(--gold);}
   .sg-kidgoals{display:flex;gap:6px;align-items:center;}
+  .sg-kidside{position:relative;}
+  .sg-kidparent{position:absolute;top:0;right:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--line-strong);
+    background:transparent;font-size:1.1rem;opacity:.45;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;}
+  .sg-piano-practice[data-parent] .sg-kidparent{opacity:1;border-color:var(--now);}
+  /* child view: one big note, a tick per note; the rest is the parent view */
+  .sg-piano-practice:not([data-parent]) :is(.sg-kidgoals,.sg-kidfb,.sg-kidsum .detail){display:none;}
+  .sg-piano-practice[data-parent] .sg-kidnow{display:none;}
+  .sg-kidnow{display:grid;justify-items:center;gap:14px;padding:18px 0 6px;}
+  .sg-kidnow .big{display:grid;place-items:center;min-width:clamp(110px,16vw,170px);height:clamp(110px,16vw,170px);border-radius:50%;
+    background:var(--c);color:#111;font:800 clamp(2rem,5vw,3.2rem)/1 inherit;opacity:.55;transition:transform .15s,opacity .15s;}
+  .sg-kidnow .big.on{opacity:1;outline:4px solid var(--now);outline-offset:4px;}
+  .sg-kidnow .big.done{background:var(--now);opacity:1;min-width:64px;height:64px;font-size:2rem;}
+  .sg-kidnow:has(.big.done){padding-top:6px;gap:8px;}
+  .sg-kidnow .pips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+  .sg-kidnow .pips i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line-strong);}
+  .sg-kidnow .pips i[data-now]{border-color:var(--now);}
+  .sg-kidnow .pips i[data-got]{background:var(--now);border-color:var(--now);}
+  .sg-kidnow .pips i[data-found]{background:var(--gold,#ffd54f);border-color:var(--gold,#ffd54f);}
+  .sg-piano-practice:not([data-parent]) .sg-kidsum{text-align:center;}
+  .sg-piano-practice:not([data-parent]) .sg-kidside .sg-piano-message{text-align:center;font-size:1.4rem;}
+  .sg-piano-practice:not([data-parent]) .sg-piano-result{justify-content:center;}
   .sg-kidgoals button{width:48px;height:48px;border-radius:10px;border:2px solid var(--line-strong);background:var(--surface);font-size:1.3rem;cursor:pointer;opacity:.55;}
   .sg-kidgoals button[aria-pressed="true"]{opacity:1;border-color:var(--now);background:color-mix(in srgb,var(--now) 22%,var(--surface));}
   .sg-kidgoals .sep{width:1px;height:26px;background:var(--line-strong);}
@@ -597,9 +618,24 @@
       const off = (d.audio().currentTime - (c.t0 + (turn.notes[i].t - c.origin) * c.spb)) / c.spb;   // in beats, − early
       return Math.abs(off) <= .25 ? 'ok' : Math.abs(off) > .75 ? 'off' : off < 0 ? 'early' : 'late';
     }
+    // Her side shows what a pre-reader can use: the note to find, a tick per note, stars at the end.
+    // The per-note detail (beat, hold, loud / soft) and the goal chips are the parent view: hold 👪.
+    const PARENT_KEY = MC.ns('pitchTrainer_parentView');
+    const parentView = () => { try{ return localStorage.getItem(PARENT_KEY) === '1'; }catch(e){ return false; } };
+    function drawKidChild(turn, nowIndex){
+      const box = pianoPane.querySelector('.sg-kidnow');
+      if(!box) return;
+      const r = turn.results || [], colors = !!d.kidKeys?.().colors, n = turn.notes[nowIndex];
+      const on = n && !turn.guiding && (turn.clock || r.length || turn.heard?.sing);
+      const pips = turn.notes.map((_, i) => `<i${r[i] ? (r[i].tries ? ' data-found' : ' data-got') : i === nowIndex && on ? ' data-now' : ''}></i>`).join('');
+      box.innerHTML = (n ? `<span class="big${on ? ' on' : ''}" style="--c:${colors ? MC.colorOf(n.m) : '#e8e2cf'}">${esc(MC.label(n.m, 'solfege'))}</span>`
+        : r.length === turn.notes.length && r.length ? '<span class="big done">✓</span>' : '') + `<span class="pips" aria-hidden="true">${pips}</span>`;
+    }
     function drawKidFeedback(turn, finished, nowIndex){
       const list = pianoPane.querySelector('.sg-kidfb');
       if(!list) return;
+      pianoPane.toggleAttribute('data-parent', parentView());
+      drawKidChild(turn, nowIndex);
       const r = turn.results || [], colors = !!d.kidKeys?.().colors, goals = readGoals();
       const chips = pianoPane.querySelector('.sg-kidgoals');
       if(chips) chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(goals[b.dataset.goal] === b.dataset.val)));
@@ -627,8 +663,8 @@
           return (!t || x.hold == null || x.hold === 'between' || x.hold === t) && (!v || l == null || l === 'middle' || l === v); };
         const stars = r.filter((x, i) => !x.tries && (!x.timing || x.timing === 'ok') && meets(x, turn.notes[i])).length;
         const volNote = turn.notes.some(n => wantVol(n, goals)) && r.every(x => x.vel == null) ? '<br><small>Loud / soft needs a piano keyboard (MIDI)</small>' : '';
-        list.insertAdjacentHTML('afterend', `<div class="sg-kidsum"><span class="stars" aria-hidden="true">${'⭐'.repeat(stars)}${'☆'.repeat(r.length - stars)}</span>
-          Right first time ${right}/${r.length}${timed.length ? ` · On the beat ${onTime}/${timed.length}` : ''}${finished ? '<br>Song complete!' : ''}${volNote}</div>`);
+        list.insertAdjacentHTML('afterend', `<div class="sg-kidsum"><span class="stars" role="img" aria-label="${stars} of ${r.length} stars">${'⭐'.repeat(stars)}${'☆'.repeat(r.length - stars)}</span>
+          <span class="detail">Right first time ${right}/${r.length}${timed.length ? ` · On the beat ${onTime}/${timed.length}` : ''}${volNote}</span>${finished ? '<span class="detail"><br>Song complete!</span>' : ''}</div>`);
       }
     }
 
@@ -695,6 +731,7 @@
       // still counting in: wait for Go (a key now would be scored before her turn)
       if(kid() && turn.index === 0 && c && c.lead && now < c.t0 - c.spb / 2){ pianoMessage('Wait for Go!', 'retry'); return; }
       if(kid() && turn.index === 0 && (!c || now > c.end)) startKidBeat(turn, { clicks: true, t0: now });
+      if(kid() && turn.index === 0) spotlight(null);              // she's playing: no step to point at
       if(turn.results){
         const prev = turn.results[turn.index - 1];
         // pressed the next key while still holding the last one = smooth
@@ -978,7 +1015,9 @@
             <button class="sg-btn" data-piano-action="hear">Hear part</button>
           </div></div>`}
           <div class="sg-piano-message" role="status"></div>
-          ${kid() ? `<div class="sg-kidgoals" role="group" aria-label="Play it">
+          ${kid() ? `<button type="button" class="sg-kidparent" aria-label="Grown-ups: press and hold for details" title="Hold for details">👪</button>
+          <div class="sg-kidnow" aria-hidden="true"></div>
+          <div class="sg-kidgoals" role="group" aria-label="Play it">
             <button type="button" data-goal="vol" data-val="loud" title="Loud" aria-label="Play loud">🐘</button><button type="button" data-goal="vol" data-val="soft" title="Soft" aria-label="Play soft">🐭</button>
             <span class="sep" aria-hidden="true"></span>
             <button type="button" data-goal="touch" data-val="smooth" title="Smooth" aria-label="Play smooth">🫧</button><button type="button" data-goal="touch" data-val="sticky" title="Sticky" aria-label="Play sticky (short)">🐸</button></div>
@@ -1039,6 +1078,18 @@
         b.setAttribute('aria-pressed', String(on()));
         b.onclick = () => { d.setKidKeys?.({ [k]: !on() }); b.setAttribute('aria-pressed', String(on())); if(pianoTurn) drawPianoTurn(); };
       });
+      const pb = pianoPane.querySelector('.sg-kidparent');
+      if(pb){
+        let hold = 0;
+        const done = () => clearTimeout(hold);
+        pb.onpointerdown = e => { e.preventDefault(); hold = setTimeout(() => {
+          try{ localStorage.setItem(PARENT_KEY, parentView() ? '0' : '1'); }catch(err){}
+          if(pianoTurn) drawPianoTurn();
+        }, 1500); };
+        pb.onpointerup = pb.onpointerleave = pb.onpointercancel = done;
+        pb.onkeydown = e => { if((e.key === 'Enter' || e.key === ' ') && !e.repeat){ e.preventDefault(); pb.onpointerdown(e); } };
+        pb.onkeyup = done;
+      }
       pianoPane.querySelectorAll('.sg-kidgoals button').forEach(b => b.onclick = () => { setGoal(b.dataset.goal, b.dataset.val); if(pianoTurn) drawPianoTurn(); });
       const homeBtn = pianoPane.querySelector('[data-piano-action="home"]');
       if(homeBtn) homeBtn.onclick = () => renderShelf();
