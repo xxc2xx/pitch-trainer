@@ -138,7 +138,14 @@
   @media(max-width:640px){body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice{grid-template-columns:1fr;gap:8px;}
     #songsView.sg-kid-on .sg-kidbtns{flex:1 1 100%;grid-column:1/-1;justify-content:flex-end;}
     .sg-kidsheet{min-height:150px;}}
-  .sg-kidsheet{display:grid;place-items:center;min-height:clamp(170px,34svh,330px);padding:8px;border-radius:14px;background:#fbf6e6;}
+  .sg-kidstage{position:relative;display:grid;grid-template-rows:auto 1fr;border-radius:14px;background:#fbf6e6;padding:8px;}
+  .sg-kidsheet{display:grid;place-items:center;min-height:clamp(150px,30svh,300px);}
+  .sg-kidbeat{display:flex;justify-content:center;align-items:center;gap:14px;min-height:34px;}
+  .sg-kidbeat i{width:22px;height:22px;border-radius:50%;background:#e2dcc6;border:2px solid #c9c1a6;transition:background .06s,transform .06s;}
+  .sg-kidbeat i:first-of-type{width:28px;height:28px;}
+  .sg-kidbeat i[data-on]{background:#ffb703;border-color:#e08e00;transform:scale(1.25);}
+  .sg-kidbeat .n{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:800 clamp(4rem,12vw,8rem)/1 system-ui,sans-serif;color:#e08e00;opacity:.85;}
+  .sg-kidbeat .n:empty{display:none;}
   .sg-kidsheet svg{width:100%;height:100%;max-height:330px;}
   .sg-kidside{display:flex;flex-direction:column;gap:8px;min-width:0;}
   .sg-kidside .sg-piano-message{text-align:left;font-weight:800;font-size:1.15rem;min-height:1.4em;}
@@ -148,6 +155,12 @@
   .sg-kidfb li[data-now]{outline:2px solid var(--now);}
   .sg-kidfb li i{display:grid;place-items:center;min-width:46px;height:30px;padding:0 6px;border-radius:15px;background:var(--c);color:#111;font:800 .9rem/1 inherit;font-style:normal;}
   .sg-kidfb li .ok{color:var(--now);} .sg-kidfb li .meh{color:var(--gold);}
+  .sg-kidgoals{display:flex;gap:6px;align-items:center;}
+  .sg-kidgoals button{width:44px;height:40px;border-radius:10px;border:2px solid var(--line-strong);background:var(--surface);font-size:1.3rem;cursor:pointer;opacity:.55;}
+  .sg-kidgoals button[aria-pressed="true"]{opacity:1;border-color:var(--now);}
+  .sg-kidgoals .sep{width:1px;height:26px;background:var(--line-strong);}
+  .sg-kidfb li > span{display:flex;flex-wrap:wrap;gap:2px 6px;}
+  .sg-kidfb li .early{color:#8ab8ff;} .sg-kidfb li .late{color:#ffcf5a;}
   .sg-kidsum{font-weight:800;font-size:1.05rem;color:var(--text);}
   .sg-kidsum .stars{display:block;font-size:1.8rem;letter-spacing:2px;}
   #songsView.sg-kid-on .sg-piano-targets{min-height:0;padding:0;border:0;background:none;justify-content:flex-start;}
@@ -366,6 +379,7 @@
       if(!pianoTurn) return;
       endPianoInput();
       cancelAnimationFrame(pianoTurn.guideFrame);
+      stopKidBeat(pianoTurn);
       if(pianoTurn.guideTag) d.cancelNotes?.(pianoTurn.guideTag);
       pianoTurn = null;
       host.classList.remove('sg-piano-mode');
@@ -398,6 +412,8 @@
         : '<strong>' + title + '</strong>';
       drawPianoInput();
       const sheet = pianoPane.querySelector('.sg-kidsheet');
+      const beatRow = pianoPane.querySelector('.sg-kidbeat');
+      if(beatRow && !beatRow.children.length) beatRow.innerHTML = '<span class="n"></span>' + '<i></i>'.repeat(Math.max(2, Math.round(take ? bpbOf(take) : 4)));
       if(sheet){
         sheet.innerHTML = kidSheet(turn.notes, note ? displayIndex : -1);
         drawKidFeedback(turn, finished, displayIndex);
@@ -435,12 +451,15 @@
     const stepOf = m => (Math.floor(m / 12) - 1) * 7 + LETTER[m % 12];   // C4 = 28
     function kidSheet(notes, now){
       const colors = !!d.kidKeys?.().colors, bpb = take ? bpbOf(take) : 4;
-      const gap = 12, bottom = 132, x0 = 74, slot = 92, W = x0 + Math.max(notes.length, 3) * slot + 14, H = 214;
+      const gap = 12, bottom = 132, x0 = 104, slot = 92, W = x0 + Math.max(notes.length, 3) * slot + 14, H = 214;
       const yOf = st => bottom - (st - 30) * gap / 2;            // E4 (30) sits on the bottom line
       let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">`;
       for(let i = 0; i < 5; i++) svg += `<line x1="6" x2="${W - 6}" y1="${bottom - i * gap}" y2="${bottom - i * gap}" stroke="#2a2a3a" stroke-width="1.6"/>`;
       svg += `<text x="8" y="${bottom + 10}" font-size="78" font-family="'Times New Roman',serif" fill="#2a2a3a">𝄞</text>`;
       svg += `<line x1="${W - 6}" x2="${W - 6}" y1="${bottom - 4 * gap}" y2="${bottom}" stroke="#2a2a3a" stroke-width="3"/>`;
+      const sig = take?.timeSig || [4, 4];
+      svg += `<text x="76" y="${bottom - 2 * gap - 2}" text-anchor="middle" font-size="30" font-weight="900" font-family="'Times New Roman',serif" fill="#2a2a3a">${sig[0]}</text>
+        <text x="76" y="${bottom - 2}" text-anchor="middle" font-size="30" font-weight="900" font-family="'Times New Roman',serif" fill="#2a2a3a">${sig[1]}</text>`;
       const origin = notes[0]?.t || 0;
       notes.forEach((n, i) => {
         const x = x0 + slot * i + slot / 2, st = stepOf(n.m), y = yOf(st), ink = '#1c1b2e';
@@ -464,36 +483,95 @@
       return svg + '</svg>';
     }
 
-    // ── How it went: right note (first try?) and on time, per note ──────
-    // Timing is the gap since her previous note against the song's gap at
-    // the practice tempo; broad windows only (screen/MIDI arrival time).
+    // ── Her beat: a count-in, then a steady light (and click) to play against ──
+    // Each note is judged against where its beat fell, not against her own
+    // previous note: early / on the beat / late. Windows are broad (±¼ beat
+    // = on the beat) because screen and MIDI arrival times aren't exact and
+    // 4-year-olds are still learning to sync.
+    function startKidBeat(turn, { countIn = false, clicks = false, t0 = null, spb = 60 / bpm } = {}){
+      stopKidBeat(turn);
+      const el = pianoPane?.querySelector('.sg-kidbeat');
+      if(!el || !turn.notes.length) return;
+      const ac = d.audio(), bpb = Math.max(2, Math.round(take ? bpbOf(take) : 4)), origin = turn.notes[0].t;
+      const lead = countIn ? bpb : 0;
+      if(t0 == null) t0 = ac.currentTime + .15 + lead * spb;          // audio time of the part's first note
+      const span = Math.ceil(Math.max(...turn.notes.map(n => n.t - origin + n.d))) + 1;
+      const bus = ac.createGain(); bus.connect(ac.destination);
+      if(clicks) for(let i = -lead; i < span; i++) d.click?.(ac, t0 + i * spb, ((Math.round(origin) + i) % bpb + bpb) % bpb === 0, bus);
+      turn.clock = { t0, spb, origin };
+      turn.beat = { bus };
+      el.innerHTML = '<span class="n"></span>' + '<i></i>'.repeat(bpb);
+      const dots = [...el.querySelectorAll('i')], num = el.querySelector('.n');
+      let lastLit = -1;
+      const draw = () => {
+        if(pianoTurn !== turn || !turn.beat) return;
+        const at = (ac.currentTime - t0) / spb;                     // beats since the first note
+        if(at > span){ stopKidBeat(turn); return; }
+        const whole = Math.floor(at), on = at - whole < .3 && at >= -lead;
+        const lit = on ? ((Math.round(origin) + whole) % bpb + bpb) % bpb : -1;
+        if(lit !== lastLit){ dots.forEach((dot, i) => dot.toggleAttribute('data-on', i === lit)); lastLit = lit; }
+        num.textContent = at < 0 && at >= -lead ? String(lead + whole + 1) : '';
+        turn.beatFrame = requestAnimationFrame(draw);
+      };
+      draw();
+    }
+    function stopKidBeat(turn){
+      if(!turn?.beat) return;
+      cancelAnimationFrame(turn.beatFrame);
+      try{ turn.beat.bus.disconnect(); }catch(e){}
+      turn.beat = null;
+      pianoPane?.querySelectorAll('.sg-kidbeat i[data-on]').forEach(x => x.removeAttribute('data-on'));
+      const num = pianoPane?.querySelector('.sg-kidbeat .n'); if(num) num.textContent = '';
+    }
+    // smooth = held through most of the note; sticky = let go early (short and bouncy)
+    function kidHold(turn, i, held){
+      const n = turn.notes[i], next = turn.notes[i + 1];
+      const spb = turn.clock?.spb || 60 / bpm, len = ((next ? next.t - n.t : n.d) || 1) * spb;
+      const k = held / len;
+      return k >= .7 ? 'smooth' : k <= .45 ? 'sticky' : 'between';
+    }
+    // MIDI velocity 1–127; screen keys don't know how hard she pressed
+    const kidLoud = v => v == null ? null : v >= 85 ? 'loud' : v <= 55 ? 'soft' : 'middle';
+    const GOALS_KEY = MC.ns('pitchTrainer_kidGoals');
+    function readGoals(){ try{ return { vol: null, touch: null, ...JSON.parse(localStorage.getItem(GOALS_KEY) || '{}') }; }catch(e){ return { vol: null, touch: null }; } }
+    function setGoal(kind, val){
+      const g = readGoals(); g[kind] = g[kind] === val ? null : val;
+      try{ localStorage.setItem(GOALS_KEY, JSON.stringify(g)); }catch(e){}
+    }
     function judgeKidTiming(turn, i){
-      if(i === 0) return null;
-      const r = turn.results, spb = 60 / bpm * 1000;
-      const want = (turn.notes[i].t - turn.notes[i - 1].t) * spb, got = r[i].at - r[i - 1].at;
-      if(!(want > 0)) return null;
-      const k = got / want;
-      return k < .6 ? 'quick' : k > 1.6 ? 'slow' : 'ok';
+      const c = turn.clock;
+      if(!c) return null;
+      const off = (d.audio().currentTime - (c.t0 + (turn.notes[i].t - c.origin) * c.spb)) / c.spb;   // in beats, − early
+      return Math.abs(off) <= .25 ? 'ok' : Math.abs(off) > .75 ? 'off' : off < 0 ? 'early' : 'late';
     }
     function drawKidFeedback(turn, finished, nowIndex){
       const list = pianoPane.querySelector('.sg-kidfb');
       if(!list) return;
-      const r = turn.results || [], colors = !!d.kidKeys?.().colors;
-      const words = { ok: '<span class="ok">🕒 on time</span>', quick: '<span class="meh">🐇 a bit quick</span>', slow: '<span class="meh">🐢 a bit slow</span>' };
+      const r = turn.results || [], colors = !!d.kidKeys?.().colors, goals = readGoals();
+      const chips = pianoPane.querySelector('.sg-kidgoals');
+      if(chips) chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(goals[b.dataset.goal] === b.dataset.val)));
+      const words = { ok: '<span class="ok">🕒 on the beat</span>', early: '<span class="early">🐇 a bit early</span>',
+        late: '<span class="late">🐢 a bit late</span>', off: '<span class="late">💤 missed the beat</span>' };
       list.innerHTML = turn.notes.map((n, i) => {
         const res = r[i], name = esc(MC.label(n.m, 'solfege'));
         const state = res ? '' : i === nowIndex && !turn.guiding ? ' data-now' : ' data-wait';
         const note = !res ? (i === nowIndex && !turn.guiding ? 'your turn' : '') : res.tries ? '<span class="meh">↻ found it</span>' : '<span class="ok">✓ right note</span>';
         const time = res && res.timing ? ' · ' + words[res.timing] : '';
-        return `<li${state}><i style="--c:${colors ? MC.colorOf(n.m) : '#e8e2cf'}">${name}</i>${note}${time}</li>`;
+        const want = goals.touch, hold = res?.hold && res.hold !== 'between' ? res.hold : null;
+        const touch = hold ? ` · <span class="${!want || want === hold ? 'ok' : 'late'}">${hold === 'smooth' ? '🫧 smooth' : '🐸 sticky'}</span>` : '';
+        const loud = kidLoud(res?.vel), wantV = goals.vol;
+        const vol = loud && loud !== 'middle' ? ` · <span class="${!wantV || wantV === loud ? 'ok' : 'late'}">${loud === 'loud' ? '🐘 loud' : '🐭 soft'}</span>` : '';
+        return `<li${state}><i style="--c:${colors ? MC.colorOf(n.m) : '#e8e2cf'}">${name}</i><span>${note}${time}${touch}${vol}</span></li>`;
       }).join('');
       const old = pianoPane.querySelector('.sg-kidsum');
       old?.remove();
       if(r.length === turn.notes.length && turn.notes.length){
-        const right = r.filter(x => !x.tries).length, timed = r.slice(1), onTime = timed.filter(x => x.timing === 'ok').length;
-        const stars = r.filter((x, i) => !x.tries && (i === 0 || x.timing === 'ok')).length;
+        const right = r.filter(x => !x.tries).length, timed = r.filter(x => x.timing), onTime = timed.filter(x => x.timing === 'ok').length;
+        const meets = x => (!goals.touch || x.hold == null || x.hold === goals.touch) && (!goals.vol || kidLoud(x.vel) == null || kidLoud(x.vel) === goals.vol);
+        const stars = r.filter(x => !x.tries && (!x.timing || x.timing === 'ok') && meets(x)).length;
+        const volNote = goals.vol && r.every(x => x.vel == null) ? '<br><small>Loud / soft needs a piano keyboard (MIDI)</small>' : '';
         list.insertAdjacentHTML('afterend', `<div class="sg-kidsum"><span class="stars" aria-hidden="true">${'⭐'.repeat(stars)}${'☆'.repeat(r.length - stars)}</span>
-          Right first time ${right}/${r.length}${timed.length ? ` · On time ${onTime}/${timed.length}` : ''}${finished ? '<br>Song complete!' : ''}</div>`);
+          Right first time ${right}/${r.length}${timed.length ? ` · On the beat ${onTime}/${timed.length}` : ''}${finished ? '<br>Song complete!' : ''}${volNote}</div>`);
       }
     }
 
@@ -531,9 +609,10 @@
       const turn = pianoTurn;
       if(!turn || turn.guiding) return;
       const notes = turn.parts[part] || [];
-      const [low, high] = d.getLevel().range;
+      const [low, high] = kid() ? [48, 72] : d.getLevel().range;     // her keyboard is C3–C5
       turn.part = part;
-      turn.index = 0; turn.results = []; turn.tries = 0;
+      turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null;
+      stopKidBeat(turn);
       turn.blocked = !notes.length || notes.some(n => n.m < low || n.m > high);
       turn.notes = turn.blocked ? [] : notes;
       if(turn.blocked) endPianoInput();
@@ -542,18 +621,24 @@
       if(focus) focusPianoTarget();
     }
 
-    function acceptPianoNote(m){
+    function acceptPianoNote(m, vel){
       const turn = pianoTurn;
       const expected = turn?.notes[turn.index]?.m;
       if(expected == null || turn.guiding || !Number.isInteger(m)) return;
       if(m !== expected){
         turn.tries = (turn.tries || 0) + 1;
-        pianoMessage('Try the highlighted note.', 'retry');
+        // high / low: point her the right way; same name in another octave gets its own hint
+        if(kid()) pianoMessage(m % 12 === expected % 12 ? (m < expected ? 'Right name — now higher ⬆' : 'Right name — now lower ⬇')
+          : m < expected ? 'Higher ⬆' : 'Lower ⬇', 'retry');
+        else pianoMessage('Try the highlighted note.', 'retry');
         return;
       }
       if(turn.results){
-        turn.results[turn.index] = { tries: turn.tries || 0, at: performance.now() };
-        turn.results[turn.index].timing = judgeKidTiming(turn, turn.index);
+        const prev = turn.results[turn.index - 1];
+        // pressed the next key while still holding the last one = smooth
+        if(prev && prev.hold == null) prev.hold = 'smooth';
+        turn.results[turn.index] = { tries: turn.tries || 0, timing: judgeKidTiming(turn, turn.index),
+          pressAt: d.audio().currentTime, vel: Number.isFinite(vel) ? vel : null };
         turn.tries = 0;
       }
       turn.index++;
@@ -561,6 +646,7 @@
       if(done){
         turn.completed.add(turn.part);
         endPianoInput();
+        stopKidBeat(turn);
       }
       drawPianoTurn();
       pianoMessage(done ? '' : '✓ Right note', 'correct');
@@ -597,6 +683,7 @@
       const origin = turn.notes[0].t, tag = 'piano-guide' + (++runSeq);
       const start = ac.currentTime + .08;
       turn.guideTag = tag;
+      startKidBeat(turn, { t0: start, spb: secondsPerBeat });
       for(const note of turn.notes){
         d.playNote(ac, note.m, start + (note.t - origin) * secondsPerBeat, note.d * secondsPerBeat, { vel: 85, tag });
       }
@@ -610,7 +697,8 @@
           turn.guideFrame = requestAnimationFrame(updateGuide);
           return;
         }
-        turn.guiding = false; turn.guideTag = null; turn.index = 0; turn.results = []; turn.tries = 0;
+        turn.guiding = false; turn.guideTag = null; turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null;
+        stopKidBeat(turn);
         drawPianoTurn();
         pianoMessage(turn.source === 'off' ? 'Tap Use mic when you’re ready.' : kid() ? 'Your turn!' : '');
       };
@@ -815,11 +903,15 @@
         <div id="sgMedia" class="sg-media"></div>
         <div class="sg-cue" aria-live="polite"><b id="sgCueTxt"></b><span class="sg-timing-slot"><span class="sg-timing" id="sgTiming"></span><span id="sgCountIn" class="sg-timing"></span></span><span class="pips" role="progressbar" aria-label="Song progress">${'<i></i>'.repeat(8)}</span></div>
         <section class="sg-piano-practice" aria-label="Play on my piano">
-          ${kid() ? `<div class="sg-kidsheet" role="img" aria-label="Music sheet"></div><div class="sg-kidside">` : `<div class="sg-piano-bar"><span class="sg-part-name"></span><div class="sg-piano-actions">
+          ${kid() ? `<div class="sg-kidstage"><div class="sg-kidbeat" aria-hidden="true"></div><div class="sg-kidsheet" role="img" aria-label="Music sheet"></div></div><div class="sg-kidside">` : `<div class="sg-piano-bar"><span class="sg-part-name"></span><div class="sg-piano-actions">
             <button class="sg-btn" data-piano-action="hear">Hear part</button>
           </div></div>`}
           <div class="sg-piano-message" role="status"></div>
-          ${kid() ? '<ol class="sg-kidfb" aria-label="How it went"></ol>' : ''}
+          ${kid() ? `<div class="sg-kidgoals" role="group" aria-label="Play it">
+            <button type="button" data-goal="vol" data-val="loud" title="Loud">🐘</button><button type="button" data-goal="vol" data-val="soft" title="Soft">🐭</button>
+            <span class="sep" aria-hidden="true"></span>
+            <button type="button" data-goal="touch" data-val="smooth" title="Smooth">🫧</button><button type="button" data-goal="touch" data-val="sticky" title="Sticky">🐸</button></div>
+          <ol class="sg-kidfb" aria-label="How it went"></ol>` : ''}
           <div class="sg-piano-count" role="progressbar" aria-label="Part progress" aria-valuemin="0"></div>
           <div class="sg-piano-targets" role="group" aria-label="Piano notes" tabindex="-1">
             <div class="sg-piano-cards" aria-live="polite"></div>
@@ -870,12 +962,13 @@
       const singBtn = host.querySelector('[data-piano-action="sing"]');
       if(singBtn) singBtn.onclick = () => hearPianoPhrase(true);
       const playBtn = host.querySelector('[data-piano-action="play"]');
-      if(playBtn) playBtn.onclick = () => { if(pianoTurn && !pianoTurn.guiding){ usePianoPart(pianoTurn.part); pianoMessage('Your turn!'); } };
+      if(playBtn) playBtn.onclick = () => { if(pianoTurn && !pianoTurn.guiding && !pianoTurn.blocked){ usePianoPart(pianoTurn.part); pianoMessage('Ready… play on the beat!'); startKidBeat(pianoTurn, { countIn: true, clicks: true }); } };
       host.querySelectorAll('[data-keys]').forEach(b => {
         const k = b.dataset.keys, on = () => !!d.kidKeys?.()[k];
         b.setAttribute('aria-pressed', String(on()));
         b.onclick = () => { d.setKidKeys?.({ [k]: !on() }); b.setAttribute('aria-pressed', String(on())); if(pianoTurn) drawPianoTurn(); };
       });
+      pianoPane.querySelectorAll('.sg-kidgoals button').forEach(b => b.onclick = () => { setGoal(b.dataset.goal, b.dataset.val); if(pianoTurn) drawPianoTurn(); });
       const homeBtn = pianoPane.querySelector('[data-piano-action="home"]');
       if(homeBtn) homeBtn.onclick = () => renderShelf();
       const weekBtn = host.querySelector('#sgWeek');
@@ -884,7 +977,7 @@
       partSelect.onchange = () => {
         closeOptions(); usePianoPart(+partSelect.value);
       };
-      pianoPane.querySelector('[data-piano-action="again"]').onclick = () => usePianoPart(pianoTurn.part);
+      pianoPane.querySelector('[data-piano-action="again"]').onclick = () => { usePianoPart(pianoTurn.part); if(kid()) playBtn?.onclick(); };
       pianoPane.querySelector('[data-piano-action="next"]').onclick = () => usePianoPart(pianoTurn.part + 1);
       const midi = host.querySelector('[data-piano-action="midi"]');
       if(midi) midi.onclick = d.connectPianoMidi;
@@ -1288,9 +1381,18 @@
     }
 
     // ── Input from the keyboard ─────────────────────────────────────────
+    // key released: how long she held it (smooth / sticky)
+    function onKeyUp(m){
+      const turn = pianoTurn;
+      if(!turn?.results || !kid()) return;
+      for(let i = turn.results.length - 1; i >= 0; i--){
+        const r = turn.results[i];
+        if(r && turn.notes[i].m === m && r.hold == null){ r.hold = kidHold(turn, i, d.audio().currentTime - r.pressAt); drawKidFeedback(turn, turn.index >= turn.notes.length, turn.index); break; }
+      }
+    }
     function onKey(m, vel){
       if(pianoTurn){
-        if(pianoTurn.source === 'keys') acceptPianoNote(m);
+        if(pianoTurn.source === 'keys') acceptPianoNote(m, vel);
         return;
       }
       if(!take || demo) return;
@@ -1885,7 +1987,7 @@
       // drop the open song without drawing the shelf (the path draws next)
       release(){ closePianoTurn(); stopAll(); pulse(false); stopSing(); dropMedia(); take = null; onDone = null; d.onClose && d.onClose(); },
       sticker: addSticker,
-      onKey,
+      onKey, onKeyUp,
       get pianoMicActive(){ return !!pianoTurn && pianoTurn.source !== 'keys'; },
       get open(){ return !!take; },
       get media(){ return media; },

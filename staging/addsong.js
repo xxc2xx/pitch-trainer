@@ -120,6 +120,44 @@
       $('asOpen').onclick = () => { close(); o.onSaved && o.onSaved(song); };
       busy = false;
     }
+    // "NP043_ENG_Let’s Play Together!.mp4" ↔ "Let_s Play Together!.song.json"
+    const titleKey = n => n.replace(/\.[^.]+$/, '').replace(/\.song$/i, '').replace(/^NP\d+[A-Z]?_(ENG_)?/i, '')
+      .toLowerCase().replace(/[^a-z0-9]/g, '');
+    async function addMany(media, jsons){
+      const byKey = new Map(media.map(m => [titleKey(m.name), m]));
+      const added = [], skipped = [];
+      for(let i = 0; i < jsons.length; i++){
+        if(closed) return;
+        const j = jsons[i], name = j.name.replace(/\.json$/i, '').replace(/\.song$/i, '').replace(/_s\b/g, '’s').slice(0, 40);
+        const key = titleKey(j.name), f = byKey.get(key) || media.find(m => titleKey(m.name).startsWith(key) || key.startsWith(titleKey(m.name)));
+        work(`Adding ${i + 1} of ${jsons.length}: ${name}…`, i / jsons.length);
+        if(!f){ skipped.push(name + ' (no video)'); continue; }
+        if(f.size > 400e6){ skipped.push(name + ' (video too big)'); continue; }
+        const kind = /^video\//.test(f.type) || /\.(mp4|mov|webm|m4v)$/i.test(f.name) ? 'video' : 'audio';
+        let audioId = null;
+        try{
+          const res = JSON.parse(await j.text());
+          const song = MC.songFromAnalysis(MC.makeTake({ title: name, source: kind === 'video' ? 'video' : 'audio-file', notes: [] }), res);
+          if(res.melodyModel) song.notesFrom = res.melodyModel;
+          if(res.score && res.score.accepted === false) song.rough = true;
+          if(song.notes.length < 2){ skipped.push(name + ' (no tune)'); continue; }
+          if($('asClass').checked) song.tag = 'class';
+          audioId = song.audioId = 'aud_' + song.id;
+          song.sync = { ...(song.sync || {}), audioId, kind };
+          await MC.store.saveAudio(audioId, f);
+          await MC.store.saveTake(song);
+          added.push(song);
+        }catch(err){
+          if(audioId){ try{ await MC.store.deleteAudio(audioId); }catch(_){} }
+          skipped.push(name + ' (' + err.message + ')');
+        }
+      }
+      busy = false;
+      work(`✓ Added ${added.length} song${added.length === 1 ? '' : 's'}` + (added.some(x => x.rough) ? ' · some have rough notes' : '')
+        + (skipped.length ? ` · skipped: ${skipped.join(', ')}` : ''), 1);
+      $('asAct').innerHTML = added.length ? '<button class="as-btn go" id="asOpen">▶ Open the first</button>' : '';
+      if(added.length) $('asOpen').onclick = () => { close(); o.onSaved && o.onSaved(added[0]); };
+    }
     async function transcribe(blob, kind, name){
       work('Getting the music ready…', 0.02);
       try{
@@ -138,6 +176,8 @@
       const files = [...(e.target.files || [])]; e.target.value = '';
       const isJson = x => /\.json$/i.test(x.name) || /json/.test(x.type);
       const f = files.find(x => !isJson(x)), notesFile = files.find(isJson);
+      // several recordings + notes files at once (a folder of class songs): pair them by title
+      if(files.filter(isJson).length > 1 && !busy){ busy = true; return addMany(files.filter(x => !isJson(x)), files.filter(isJson)); }
       if(!f || busy) return; busy = true;
       if(f.size > 400e6) return fail('That file is very big (over 400 MB) — trim it to the song first.');
       const kind = /^video\//.test(f.type) || /\.(mp4|mov|webm|m4v)$/i.test(f.name) ? 'video' : 'audio';
