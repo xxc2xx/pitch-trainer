@@ -352,3 +352,9 @@ pages. Synced song → 👂 Hear plays that part of the class recording
 (`score.shift`) is put back in the book's key (`recordingShift`) and Hear
 uses the computer voice. `addsong.js` `fromAnalysis` is the one song.json
 → song path. loadPack drops songs whose file left the pack.
+iPhone (19 Dec): upright (< 560 px keyboard) shows one octave from middle C
+(8 keys ≈ 45 px) and slides to any note outside it (kb.setTarget scrolls);
+short sheet, note circle beside the message, keys fill the rest. On its side
+(max-height 500): no scenery or app header, sheet + circle side by side, all
+15 keys below, title row leaves room for ⚙︎. Ligatures off on her pages (the
+pixel font drew "fi" as one glyph).

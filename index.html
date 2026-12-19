@@ -269,9 +269,18 @@
       }
       [data-arcade] #songsBelow :is(.sg-piano-entry,.sg-stop){width:100%;}
     }
+    /* her pages: the pixel font draws "fi" as one glyph ("Listen first" read "Listen Arst") */
+    @media(max-width:620px),(max-height:500px){
+      /* her song page on a phone (either way up): the keys come first, the scenery goes */
+      body.kid:has(#songsView.sg-piano-mode) :is(#sunsetBanner,#sunsetFooter,#headerRow){display:none !important;}
+    }
     @media(max-width:620px){
-      /* her song page on a phone: the keys come first, the scenery goes */
-      body.kid:has(#songsView.sg-piano-mode) :is(#sunsetBanner,#sunsetFooter){display:none !important;}
+      body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:clamp(220px,40svh,360px);}
+    }
+    @media(max-height:500px) and (orientation:landscape){
+      body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:clamp(100px,40svh,170px);}
+    }
+    @media(max-width:620px){
       [data-arcade] #sunsetBanner{
         aspect-ratio:852 / 268;background-image:url(assets/sunset-stage-phone.webp);
       }
@@ -1399,8 +1408,10 @@
       pianoHost.classList.remove('centered-piano','sprout','two');
       pianoHost.classList.add('kid-piano');
       const {names,colors}=kidKeys;
-      return { range:[48,72], view:15, twoRow:false, blackKeyRatio:.62,
-        labels:names&&colors?'solfege':colors?'color':'none', colorAmt:colors?1:0, minimap:false, start:48,
+      // a phone held upright: one octave at a time from middle Do (keys a finger can hit), sliding to any note outside it
+      const narrow=(pianoHost.clientWidth||innerWidth)<560;
+      return { range:[48,72], view:narrow?8:15, twoRow:false, blackKeyRatio:.62,
+        labels:names&&colors?'solfege':colors?'color':'none', colorAmt:colors?1:0, minimap:false, start:narrow?60:48,
         levelClass:level.id, labelFn:names&&!colors?(m=>MC.isBlack(m)?'':MC.label(m,'solfege')):null };
     }
     pianoHost.classList.remove('kid-piano');
