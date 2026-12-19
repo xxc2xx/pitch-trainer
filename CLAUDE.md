@@ -378,3 +378,12 @@ note) so each note arrives at the ring on its beat; "Great! ★" (right first
 time, on the beat) / "OK" pops at the ring (`kidCredit`), combo count from 3
 Greats; a score gauge (Great 1, OK ½) with a goal mark at 70 % (`KID_GOAL`);
 stars = 1 + (≥ goal) + (≥ 90 %).
+Game feel (20 Dec, Codex animation pass on codex/kid-redesign, merged): the
+hit ring pulses on each beat (stronger on 1) and flashes on a hit; Great
+bursts sparks (3/5/7/9 by combo tiers 3, 6, 10), OK a ripple, a wrong key a
+2 px nudge; combo punches in; gauge shine on first passing the goal;
+count-in pops / "Go!" burst; finish stars land one by one, bunny hops at ≥ 2
+stars; kid keys press 45 ms / release 105 ms. Transform/opacity only,
+`animateKid()` (WAAPI) skips under prefers-reduced-motion. The ring is
+centred on the staff's middle line and 96 units across so Do's ledger line
+sits inside it.

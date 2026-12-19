@@ -174,6 +174,7 @@
   #songsView.sg-kid-on .sg-top{flex:none;}
   body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice{display:grid;flex:1;min-height:0;
     grid-template-columns:minmax(0,2fr) minmax(236px,1fr);gap:12px;align-items:stretch;padding-block:8px;}
+  #songsView.sg-kid-on,#pianoHost.kid-piano{--sg-ease-out:cubic-bezier(.23,1,.32,1);}
   .sg-kidstage{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;
     border-radius:20px;background:#fff8e8;padding:10px 12px 4px;box-shadow:inset 0 -4px #e9d9b9;}
   .sg-kidbeat{display:flex;justify-content:center;align-items:center;gap:12px;min-height:30px;}
@@ -181,22 +182,48 @@
   .sg-kidbeat i:first-of-type{width:17px;height:17px;}
   .sg-kidbeat i[data-on]{background:#f9b933;border-color:#935218;transform:scale(1.2);}
   .sg-kidbeat .n{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none;
-    font:800 clamp(3rem,10vw,7rem)/1 Pixelify,system-ui,sans-serif;color:#583410;text-shadow:0 2px 0 #fff8e8;background:#fff8e8cb;border-radius:inherit;}
-  .sg-kidbeat .n:empty{display:none;}
+    font:800 clamp(3rem,10vw,7rem)/1 Pixelify,system-ui,sans-serif;color:#583410;text-shadow:0 2px 0 #fff8e8;background:#fff8e8cb;border-radius:20px;}
+  .sg-kidbeat .n:not(:has(b:not(:empty))){display:none;}
   .sg-kidsheet,.sg-kidcredits{position:relative;overflow:hidden;min-width:0;min-height:0;}
   .sg-kidsheet svg{width:100%;height:100%;display:block;}
   .sg-kidcredits{position:absolute;inset:0;z-index:1;pointer-events:none;}
   .sg-kidbeat i[data-idle]{background:#f3dca0;border-color:#e3bd62;transform:scale(1.12);}
-  .sg-kidring{position:absolute;border-radius:50%;border:4px solid #f2b84b;box-shadow:0 0 0 4px rgba(242,184,75,.22),inset 0 0 0 3px rgba(255,255,255,.6);pointer-events:none;z-index:1;}
-  .sg-kidring .combo{position:absolute;left:50%;top:-1.6em;transform:translateX(-50%);font:900 1rem/1 system-ui,sans-serif;color:#b06a00;}
+  .sg-kidring{position:absolute;pointer-events:none;z-index:1;}
+  .sg-kidring .face{position:absolute;inset:0;border-radius:50%;border:4px solid #f2b84b;
+    box-shadow:0 0 0 4px #f2b84b38,inset 0 0 0 3px #ffffff99;}
+  .sg-kidring .combo{position:absolute;left:calc(100% - 6px);top:70%;min-width:1.4em;padding:2px 4px;border-radius:1em;
+    background:#f7dda9;color:#583410;text-align:center;font:900 .9rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+    transition:opacity 135ms var(--sg-ease-out);}
+  .sg-kidring .combo:empty{display:none;}
+  .sg-kidring .combo:not([data-visible]){opacity:0;}
   .sg-kidnow .gauge{position:relative;display:block;width:clamp(110px,22vw,200px);height:14px;border-radius:7px;background:#3d3260;border:2px solid var(--line-strong);overflow:visible;}
-  .sg-kidnow .gauge i{display:block;height:100%;border-radius:5px;background:#9ad7c2;transition:width .25s ease;}
+  .sg-kidnow .gauge .track{position:absolute;inset:0;overflow:hidden;border-radius:5px;}
+  .sg-kidnow .gauge i{display:block;height:100%;border-radius:5px;background:#9ad7c2;transform:scaleX(0);transform-origin:left;}
+  .sg-kidnow .gauge[data-rise] i{transition:transform 180ms var(--sg-ease-out);}
   .sg-kidnow .gauge.pass i{background:#f6c64f;}
   .sg-kidnow .gauge em{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:#f6c64f;border-radius:2px;}
-  @media(prefers-reduced-motion:reduce){.sg-kidnow .gauge i{transition:none;}}
+  .sg-kidnow .gauge .shine{position:absolute;inset:0;width:45%;opacity:0;
+    background:linear-gradient(105deg,transparent,#fff8e8cb,transparent);}
+  .sg-kidnow .gauge .spark{position:absolute;left:-6px;top:-9px;width:15px;height:15px;opacity:0;
+    background:#ffe6a0;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);}
+  .sg-hit{position:absolute;}
+  .sg-hit .flash,.sg-hit i{position:absolute;top:50%;left:50%;}
+  .sg-hit .flash{inset:0;border:4px solid #ffbc37;border-radius:50%;box-shadow:0 0 0 2px #fff4bc;
+    animation:sgHitFlash 220ms var(--sg-ease-out) both;}
+  .sg-hit.soft .flash{border:2px solid #a88abe;box-shadow:none;animation-name:sgHitRipple;}
+  .sg-hit i{width:var(--size);height:var(--size);margin:calc(var(--size) / -2);background:#cf8c26;
+    clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%);
+    animation:sgHitSpark 260ms var(--sg-ease-out) both;}
+  .sg-hit i:nth-of-type(3n){background:#9870ae;}
+  @keyframes sgHitFlash{from{transform:scale(1.02);opacity:1;} to{transform:scale(1.32);opacity:0;}}
+  @keyframes sgHitRipple{from{transform:scale(.98);opacity:.8;} to{transform:scale(1.18);opacity:0;}}
+  @keyframes sgHitSpark{
+    from{transform:translate(var(--start-x),var(--start-y)) scale(.9);}
+    to{transform:translate(var(--x),var(--y)) rotate(35deg) scale(.6);opacity:0;}
+  }
   .sg-credit{position:absolute;display:block;padding:4px 8px;border-radius:14px;background:#ffcf65;color:#3b281f;
     font:800 1.08rem/1 system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 8px #69431e36;
-    animation:sgCredit 290ms cubic-bezier(.23,1,.32,1) both;}
+    animation:sgCredit 290ms var(--sg-ease-out) both;}
   .sg-credit.soft{padding:2px 5px;background:#ebe0f4;color:#5a3c70;font-size:.92rem;box-shadow:none;animation-name:sgCreditSoft;}
   @keyframes sgCredit{
     0%{transform:translate(-50%,-75%) scale(.88);}
@@ -224,7 +251,7 @@
   .sg-piano-practice[data-parent] .sg-kidcoach{justify-items:start;padding:0 46px 0 0;min-height:42px;}
   .sg-piano-practice[data-parent] .sg-kidparent-panel{display:grid;align-content:start;gap:8px;overflow:auto;
     overscroll-behavior:contain;scrollbar-color:#9f8ebd transparent;padding:3px;}
-  .sg-piano-practice[data-parent] .sg-kidnow,.sg-piano-practice[data-parent] .sg-kidsum .stars{display:none;}
+  .sg-piano-practice[data-parent] :is(.sg-kidnow,.sg-kidsum .stars,.sg-kidsum .bunny){display:none;}
   .sg-kidgoals{display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
   .sg-kidgoals button{width:44px;height:44px;border-radius:10px;border:1px solid #81739c;background:#2a2242;font-size:1.3rem;cursor:pointer;}
   .sg-kidgoals button[aria-pressed="true"]{border-color:var(--now);background:#4a625e;}
@@ -242,25 +269,41 @@
   .sg-kidnow .big{display:grid;place-items:center;min-width:clamp(100px,13vw,162px);aspect-ratio:1;
     border-radius:50%;background:var(--c);color:#231933;font:700 clamp(3rem,8vw,5.3rem)/1 Pixelify,system-ui,sans-serif;}
   .sg-kidnow .big.on{outline:3px solid var(--now);outline-offset:4px;}
-  .sg-kidnow .pips{display:flex;gap:clamp(4px,.6vw,8px);justify-content:center;flex-wrap:wrap;}
-  .sg-kidnow .pips i{width:11px;height:11px;border-radius:50%;border:1px solid #a99ac6;}
-  .sg-kidnow .pips i[data-now]{outline:1px solid var(--now);outline-offset:1px;}
-  .sg-kidnow .pips .bar{display:block;width:clamp(96px,19vw,168px);height:8px;border-radius:8px;background:#655780;overflow:hidden;}
-  .sg-kidnow .pips .bar i{display:block;height:100%;width:0;border:0;border-radius:0;background:var(--now);}
-  .sg-kidnow .pips i[data-got]{background:var(--now);border-color:var(--now);}
-  .sg-kidnow .pips i[data-found]{background:var(--gold);border-color:var(--gold);}
   .sg-piano-practice[data-complete]:not([data-parent]) .sg-kidcoach{padding-inline:0;}
   .sg-piano-practice[data-complete] .sg-kidnow,.sg-piano-practice:not([data-parent]) .sg-kidsum .detail{display:none;}
   .sg-kidsum{color:var(--text);font-size:.88rem;}
   .sg-kidsum:has(.stars[hidden]),.sg-kidsum.detail:empty{display:none;}
+  .sg-kidsum.celebrate{display:flex;align-items:center;justify-content:center;gap:10px;}
   .sg-kidsum .stars{display:flex;align-items:center;justify-content:center;gap:10px;color:#fbd77e;font-size:clamp(2.1rem,5vw,3.5rem);line-height:1;}
   .sg-kidsum .stars .empty{color:#c8b9e6;}
+  .sg-kidsum .bunny{display:block;width:clamp(32px,5vw,48px);height:auto;image-rendering:pixelated;transform-origin:50% 90%;}
+  .sg-kidsum .stars span{animation:sgStarLand 290ms var(--sg-ease-out) both;}
+  .sg-kidsum .stars span:nth-child(2){animation-delay:65ms;}
+  .sg-kidsum .stars span:nth-child(3){animation-delay:130ms;}
+  .sg-kidsum .bunny{animation:sgBunnyCheer 380ms var(--sg-ease-out) 130ms both;}
+  @keyframes sgStarLand{
+    from{transform:translateY(-35%) rotate(-12deg) scale(.9);opacity:0;}
+    52%{transform:translateY(5%) rotate(3deg) scale(1.12);opacity:1;}
+    to{transform:none;}
+  }
+  @keyframes sgBunnyCheer{
+    from,to{transform:none;}
+    34%{transform:translateY(-22%) rotate(-9deg);}
+    68%{transform:translateY(0) rotate(7deg) scale(1.05,.95);}
+  }
   #songsView.sg-kid-on .sg-piano-targets{min-height:0;padding:0;border:0;background:none;}
   #songsView.sg-kid-on .sg-piano-targets:has(.sg-piano-result[hidden]){display:none;}
   #songsView.sg-kid-on .sg-piano-result{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;}
   #songsView.sg-kid-on .sg-piano-result button{min-width:48px;min-height:48px;border:1px solid #a99ac6;border-radius:13px;
     background:#45375e;color:#fff8e8;font:750 1.1rem/1.15 system-ui,sans-serif;}
   #songsView.sg-kid-on .sg-piano-result button[data-primary]{min-width:128px;background:#bcebdc;border-color:#bcebdc;color:#27203e;}
+  #songsView.sg-kid-on [data-complete] [data-piano-action="again"]{position:relative;}
+  #songsView.sg-kid-on [data-complete] [data-piano-action="again"]::after{content:'';position:absolute;inset:-1px;
+    border:2px solid #bcebdc;border-radius:inherit;pointer-events:none;opacity:0;animation:sgAgain 330ms var(--sg-ease-out) 250ms both;}
+  @keyframes sgAgain{from{transform:scale(1);opacity:0;} 24%{opacity:.8;} to{transform:scale(1.08,1.16);opacity:0;}}
+
+  #pianoHost.kid-piano .pv2-k{transition:transform 105ms var(--sg-ease-out);transform-origin:50% 0;}
+  #pianoHost.kid-piano .pv2-k.down{transform:scaleY(.98);transition-duration:45ms;}
 
   .sg-kidbtns,.sg-kidbtns .sg-kidtools{display:flex;gap:5px;align-items:center;}
   .sg-kidbtns{gap:10px;margin-left:auto;}
@@ -305,7 +348,13 @@
     .sg-credit,.sg-credit.soft{transform:translate(-50%,-110%);animation:sgCreditFade 290ms linear both;}
     @keyframes sgCreditFade{70%{opacity:1;} 100%{opacity:0;}}
     .sg-kidbtns button[data-next]{animation:none;}
-    .sg-kidbeat i[data-on]{transform:none;}
+    .sg-kidbeat i:is([data-on],[data-idle]){transform:none;}
+    .sg-kidnow .gauge[data-rise] i,#pianoHost.kid-piano .pv2-k{transition:none;}
+    #pianoHost.kid-piano .pv2-k.down{transform:none;}
+    .sg-hit i{display:none;}
+    .sg-hit .flash,.sg-hit.soft .flash{animation:sgKidFade 200ms linear both;}
+    .sg-kidsum .stars span,.sg-kidsum .bunny,#songsView.sg-kid-on [data-complete] [data-piano-action="again"]::after{animation:none;}
+    @keyframes sgKidFade{from{opacity:.7;} to{opacity:0;}}
     .sg-kidhome button,.sg-kidbtns button,#songsView.sg-kid-on .sg-piano-result button{transition:none;}
     .sg-kidhome button:active,.sg-kidbtns button:active,#songsView.sg-kid-on .sg-piano-result button:active{transform:none;}
   }
@@ -550,7 +599,7 @@
       if(kid()) idleBeat(turn);
       const sheet = pianoPane.querySelector('.sg-kidsheet');
       const beatRow = pianoPane.querySelector('.sg-kidbeat');
-      if(beatRow && !beatRow.children.length) beatRow.innerHTML = '<span class="n"></span>' + '<i></i>'.repeat(Math.max(2, Math.round(take ? bpbOf(take) : 4)));
+      if(beatRow && !beatRow.children.length) beatRow.innerHTML = kidBeatMarkup(Math.max(2, Math.round(take ? bpbOf(take) : 4)));
       if(sheet) drawKidFeedback(turn, finished, displayIndex);
       host.querySelectorAll('.sg-kidbtns [data-piano-action]').forEach(b => { b.disabled = turn.guiding || turn.blocked; });
       if(finished && take) addLearned(take.id);
@@ -578,7 +627,8 @@
       advance.hidden = !!note || turn.guiding || turn.part + 1 >= turn.parts.length;
       target.querySelector('.sg-piano-result').hidden = replay.hidden && advance.hidden && (!home || home.hidden);
       if(sheet){
-        sheet.innerHTML = kidSheet(turn.notes, note ? displayIndex : -1);
+        sheet.querySelector('svg')?.remove();
+        sheet.insertAdjacentHTML('afterbegin', kidSheet(turn.notes, note ? displayIndex : -1));
         rollSheet(sheet);
       }
       const mic = host.querySelector('#sgPianoMic');
@@ -697,12 +747,22 @@
       let ring = box.querySelector('.sg-kidring');
       const svg = box.querySelector('svg');
       if(!svg || !svg.style.width){ ring?.remove(); return null; }       // short songs fit whole: no rolling, no ring
-      if(!ring){ ring = document.createElement('div'); ring.className = 'sg-kidring'; ring.innerHTML = '<b class="combo"></b>'; }
-      box.appendChild(ring);
+      if(!ring){
+        ring = document.createElement('div');
+        ring.className = 'sg-kidring';
+        ring.innerHTML = '<span class="face"></span><b class="combo"></b>';
+        box.appendChild(ring);
+      }
       const scale = parseFloat(svg.style.height) / +svg.dataset.h, top = parseFloat(svg.style.top) || 0;
-      const d = 74 * scale;                                              // around the staff and a ledger line each side
-      ring.style.cssText = `left:${box.clientWidth / 3 - d / 2}px;top:${top + 84 * scale - d / 2}px;width:${d}px;height:${d}px`;
-      ring.querySelector('.combo').textContent = pianoTurn?.combo >= 3 ? pianoTurn.combo : '';
+      const d = 96 * scale;                                              // the staff plus Do's ledger line below / La's above
+      ring.style.cssText = `left:${box.clientWidth / 3 - d / 2}px;top:${top + 112 * scale - d / 2}px;width:${d}px;height:${d}px`;
+      const combo = ring.querySelector('.combo'), streak = pianoTurn?.combo || 0;
+      const wasVisible = combo.hasAttribute('data-visible');
+      combo.toggleAttribute('data-visible', streak >= 3);
+      if(streak >= 3 && (!wasVisible || combo.textContent !== String(streak))){
+        combo.textContent = streak;
+        animateKid(combo, [{ transform: 'scale(.94)' }, { transform: 'scale(1.22)', offset: .38 }, { transform: 'none' }], 175);
+      }
       return ring;
     }
     function rollAt(box, beat){
@@ -722,21 +782,48 @@
       box._roll = off; box._live = true;
     }
 
+    const KID_EASE_OUT = 'cubic-bezier(.23,1,.32,1)';
+    function animateKid(el, frames, duration){
+      if(!el?.animate || reducedMotion?.matches) return;
+      el._kidMotion?.cancel();
+      el._kidMotion = el.animate(frames, { duration, easing: KID_EASE_OUT });
+    }
+
     function kidCredit(timing){
-      const anchor = pianoPane.querySelector('.sg-kidring') || pianoPane.querySelector('[data-credit-anchor]');
+      const ring = pianoPane.querySelector('.sg-kidring');
+      const anchor = ring || pianoPane.querySelector('[data-credit-anchor]');
       if(!anchor) return;
       const layer = pianoPane.querySelector('.sg-kidcredits');
       const stage = layer.getBoundingClientRect(), note = anchor.getBoundingClientRect();
       if(!stage.width) return;
+      const great = timing === 'ok', combo = pianoTurn?.combo || 0;
+      const x = note.left + note.width / 2 - stage.left, y = note.top + note.height / 2 - stage.top;
+      const size = ring ? note.width : Math.max(28, note.width * 1.8);
+      const hit = document.createElement('div');
+      hit.className = great ? 'sg-hit' : 'sg-hit soft';
+      hit.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
+      hit.innerHTML = '<span class="flash"></span>';
+      if(great && !reducedMotion?.matches){
+        const count = combo >= 10 ? 9 : combo >= 6 ? 7 : combo >= 3 ? 5 : 3;
+        const reach = size / 2 + 10 + (count - 3) * 2;
+        for(let i = 0; i < count; i++){
+          const angle = (i + .4) * 2 * Math.PI / count;
+          const dx = Math.cos(angle), dy = Math.sin(angle);
+          const spark = document.createElement('i');
+          spark.style.cssText = `--size:${7 + (i % 2) * 3}px;--start-x:${dx * size * .42}px;--start-y:${dy * size * .42}px;--x:${dx * reach}px;--y:${dy * reach}px`;
+          hit.appendChild(spark);
+        }
+      }
       const pop = document.createElement('span');
-      pop.className = timing === 'ok' ? 'sg-credit' : 'sg-credit soft';
-      const combo = pianoTurn?.combo || 0;
-      pop.textContent = timing === 'ok' ? (combo >= 3 ? `Great! ×${combo}` : 'Great! ★') : 'OK';
-      pop.style.left = Math.max(32, Math.min(stage.width - 32, note.left + note.width / 2 - stage.left)) + 'px';
-      pop.style.top = Math.max(34, note.top - stage.top) + 'px';
+      pop.className = great ? 'sg-credit' : 'sg-credit soft';
+      pop.textContent = great ? (combo >= 3 ? `Great! ×${combo}` : 'Great! ★') : 'OK';
+      pop.style.left = Math.max(54, Math.min(stage.width - 54, x)) + 'px';
+      pop.style.top = Math.max(40, note.top - stage.top) + 'px';
+      const reward = document.createElement('div');
+      reward.append(hit, pop);
       if(layer.childElementCount >= 4) layer.firstElementChild.remove();
-      layer.appendChild(pop);
-      pop.addEventListener('animationend', () => pop.remove(), { once: true });
+      layer.appendChild(reward);
+      pop.addEventListener('animationend', () => reward.remove(), { once: true });
     }
 
     // ── Her beat: a count-in, then a steady light (and click) to play against ──
@@ -744,6 +831,7 @@
     // previous note: early / on the beat / late. Windows are broad (±¼ beat
     // = on the beat) because screen and MIDI arrival times aren't exact and
     // 4-year-olds are still learning to sync.
+    const kidBeatMarkup = bpb => '<span class="n"><b></b></span>' + '<i></i>'.repeat(bpb);
     function startKidBeat(turn, { countIn = false, clicks = false, t0 = null, spb = 60 / bpm } = {}){
       stopKidBeat(turn);
       const el = pianoPane?.querySelector('.sg-kidbeat');
@@ -756,8 +844,8 @@
       if(clicks) for(let i = -lead; i < span; i++) if(t0 + i * spb >= ac.currentTime - .02) d.click?.(ac, t0 + i * spb, ((Math.round(origin) + i) % bpb + bpb) % bpb === 0, bus);
       turn.clock = { t0, spb, origin, end: t0 + span * spb, lead };
       turn.beat = { bus };
-      el.innerHTML = '<span class="n"></span>' + '<i></i>'.repeat(bpb);
-      const dots = [...el.querySelectorAll('i')], num = el.querySelector('.n');
+      el.innerHTML = kidBeatMarkup(bpb);
+      const dots = [...el.querySelectorAll('i')], num = el.querySelector('.n b');
       let lastLit = -1;
       const draw = () => {
         if(pianoTurn !== turn || !turn.beat) return;
@@ -765,9 +853,20 @@
         if(at > span){ stopKidBeat(turn); return; }
         const whole = Math.floor(at), on = at - whole < .3 && at >= -lead;
         const lit = on ? ((Math.round(origin) + whole) % bpb + bpb) % bpb : -1;
-        if(lit !== lastLit){ dots.forEach((dot, i) => dot.toggleAttribute('data-on', i === lit)); lastLit = lit; }
+        if(lit !== lastLit){
+          dots.forEach((dot, i) => dot.toggleAttribute('data-on', i === lit));
+          lastLit = lit;
+          if(lit >= 0) animateKid(pianoPane.querySelector('.sg-kidring .face'),
+            [{ transform: lit === 0 ? 'scale(1.13)' : 'scale(1.045)' }, { transform: 'none' }], lit === 0 ? 190 : 140);
+        }
         const txt = at < 0 && at >= -lead ? String(lead + whole + 1) : lead && at >= 0 && at < .9 ? 'Go!' : '';
-        if(num.textContent !== txt){ num.textContent = txt; if(txt === 'Go!') say('Go'); }
+        if(num.textContent !== txt){
+          num.textContent = txt;
+          if(txt) animateKid(num, [{ transform: 'scale(.92)', opacity: .8 },
+            { transform: txt === 'Go!' ? 'scale(1.2)' : 'scale(1.08)', opacity: 1, offset: .42 },
+            { transform: 'none', opacity: 1 }], txt === 'Go!' ? 225 : 170);
+          if(txt === 'Go!') say('Go');
+        }
         const sheetBox = pianoPane.querySelector('.sg-kidsheet'), cur = turn.notes[turn.guiding ? turn.guideIndex : turn.index];
         // the note she's on never travels past the ring: if she's behind, the paper waits there for her
         // (running on put the NEXT note in the ring, she played that one and was told "Higher" — 20 Dec)
@@ -799,7 +898,7 @@
       turn.beat = null;
       const sb = pianoPane?.querySelector('.sg-kidsheet'); if(sb) sb._live = false;
       pianoPane?.querySelectorAll('.sg-kidbeat i[data-on]').forEach(x => x.removeAttribute('data-on'));
-      const num = pianoPane?.querySelector('.sg-kidbeat .n'); if(num) num.textContent = '';
+      const num = pianoPane?.querySelector('.sg-kidbeat .n b'); if(num) num.textContent = '';
     }
     // smooth = held through most of the note; sticky = let go early (short and bouncy)
     function kidHold(turn, i, held){
@@ -846,11 +945,28 @@
       if(!box) return;
       const r = turn.results || [], colors = !!d.kidKeys?.().colors, n = turn.notes[nowIndex];
       const on = n && !turn.guiding && (turn.clock || r.length || turn.heard?.sing);
-      // Taiko-style gauge: fills with Greats (1) and OKs (½) over the whole song; past the goal it turns gold
-      const sc = kidScore(turn), pips = `<b class="gauge${sc >= KID_GOAL ? ' pass' : ''}" role="img" aria-label="Score ${Math.round(sc * 100)}%">
-        <i style="width:${Math.round(sc * 100)}%"></i><em style="left:${KID_GOAL * 100}%"></em></b>`;
-      box.innerHTML = n ? `<span class="big${on ? ' on' : ''}" style="--c:${colors ? MC.colorOf(n.m) : '#f7dda9'}">${esc(MC.label(n.m, 'solfege'))}</span>
-        <span class="pips" aria-hidden="true">${pips}</span>` : '';
+      box.hidden = !n;
+      const circle = box.querySelector('.big');
+      const name = n ? MC.label(n.m, 'solfege') : '';
+      if(circle.textContent !== name) circle.textContent = name;
+      circle.classList.toggle('on', !!on);
+      circle.style.setProperty('--c', n && colors ? MC.colorOf(n.m) : '#f7dda9');
+      // Keep the fill mounted so it can retarget from its current position on a fast run.
+      const sc = kidScore(turn), gauge = box.querySelector('.gauge'), progress = Math.round(sc * 100);
+      const reached = sc >= KID_GOAL, passed = gauge.classList.contains('pass');
+      gauge.classList.toggle('pass', reached);
+      if(progress !== Number(gauge.dataset.score)){
+        gauge.toggleAttribute('data-rise', progress > Number(gauge.dataset.score));
+        gauge.dataset.score = progress;
+        gauge.setAttribute('aria-label', `Score ${progress}%`);
+        gauge.querySelector('i').style.transform = `scaleX(${progress / 100})`;
+      }
+      if(reached && !passed){
+        animateKid(gauge.querySelector('.shine'), [{ transform: 'translateX(-100%)', opacity: 1 },
+          { transform: 'translateX(220%)', opacity: 0 }], 360);
+        animateKid(gauge.querySelector('.spark'), [{ transform: 'translateY(8px) scale(.9)', opacity: 1 },
+          { transform: 'translateY(-9px) scale(1.15)', opacity: 0 }], 300);
+      }
     }
     function drawKidFeedback(turn, finished, nowIndex){
       const list = pianoPane.querySelector('.sg-kidfb');
@@ -879,18 +995,25 @@
       }).join('');
       const starsEl = pianoPane.querySelector('.sg-kidsum .stars');
       const detail = pianoPane.querySelector('.sg-kidparent-panel .detail');
-      starsEl.hidden = true;
+      const showStars = r.length === turn.notes.length && turn.notes.length > 0;
+      const bunny = pianoPane.querySelector('.sg-kidsum .bunny');
+      starsEl.hidden = !showStars;
+      if(!showStars) bunny.hidden = true;
       detail.innerHTML = '';
-      if(r.length === turn.notes.length && turn.notes.length){
+      if(showStars){
         const right = r.filter(x => !x.tries).length, timed = r.filter(x => x.timing), onTime = timed.filter(x => x.timing === 'ok').length;
         const meets = (x, n) => { const t = wantTouch(n, goals), v = wantVol(n, goals), l = kidLoud(x.vel);
           return (!t || x.hold == null || x.hold === 'between' || x.hold === t) && (!v || l == null || l === 'middle' || l === v); };
         const clean = r.filter((x, i) => !x.tries && (!x.timing || x.timing === 'ok') && meets(x, turn.notes[i])).length / r.length;
         const sc = kidScore(turn), stars = 1 + Number(sc >= KID_GOAL) + Number(sc >= .9 && clean >= .5);
         const volNote = turn.notes.some(n => wantVol(n, goals)) && r.every(x => x.vel == null) ? '<br><small>Loud / soft needs a piano keyboard (MIDI)</small>' : '';
-        starsEl.hidden = false;
         starsEl.setAttribute('aria-label', kidCopy().stars(stars));
-        starsEl.innerHTML = '<span>★</span>'.repeat(stars) + '<span class="empty">☆</span>'.repeat(3 - stars);
+        bunny.hidden = stars < 2;
+        [...starsEl.children].forEach((star, i) => {
+          const earned = i < stars;
+          star.classList.toggle('empty', !earned);
+          if(star.textContent !== (earned ? '★' : '☆')) star.textContent = earned ? '★' : '☆';
+        });
         detail.innerHTML = `Right first time ${right}/${r.length}${timed.length ? ` · On the beat ${onTime}/${timed.length}` : ''}${volNote}${finished ? '<br>Song complete!' : ''}`;
       }
     }
@@ -940,7 +1063,7 @@
       turn.part = part;
       turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null; turn.combo = 0;
       const sheet = pianoPane.querySelector('.sg-kidsheet');
-      if(sheet) sheet._roll = 0;
+      if(sheet){ sheet._roll = 0; sheet.querySelector('.sg-kidring')?.remove(); }
       pianoPane.querySelector('.sg-kidcredits')?.replaceChildren();
       stopKidBeat(turn);
       turn.blocked = !notes.length || notes.some(n => n.m < low || n.m > high);
@@ -958,8 +1081,13 @@
       if(m !== expected){
         turn.tries = (turn.tries || 0) + 1;
         // high / low: point her the right way; same name in another octave gets its own hint
-        if(kid()){ pianoMessage(m % 12 === expected % 12 ? (m < expected ? 'Right name — now higher ⬆' : 'Right name — now lower ⬇')
-          : m < expected ? 'Higher ⬆' : 'Lower ⬇', 'retry'); say(m < expected ? 'Higher' : 'Lower'); }
+        if(kid()){
+          pianoMessage(m % 12 === expected % 12 ? (m < expected ? 'Right name — now higher ⬆' : 'Right name — now lower ⬇')
+            : m < expected ? 'Higher ⬆' : 'Lower ⬇', 'retry');
+          animateKid(pianoPane.querySelector('.sg-kidnow .big'),
+            [{ transform: 'translateX(-2px)' }, { transform: 'translateX(2px)', offset: .48 }, { transform: 'none' }], 150);
+          say(m < expected ? 'Higher' : 'Lower');
+        }
         else pianoMessage('Try the highlighted note.', 'retry');
         return;
       }
@@ -967,6 +1095,7 @@
       const now = d.audio().currentTime, c = turn.clock;
       // still counting in: wait for Go (a key now would be scored before her turn)
       if(kid() && turn.index === 0 && c && c.lead && now < c.t0 - c.spb / 2){ pianoMessage('Wait for Go!', 'retry'); return; }
+      if(kid()) pianoPane.querySelector('.sg-kidnow .big')?._kidMotion?.cancel();
       if(kid() && turn.index === 0 && (!c || now > c.end)) startKidBeat(turn, { clicks: true, t0: now });
       if(kid() && turn.index === 0) spotlight(null);              // she's playing: no step to point at
       if(turn.results){
@@ -1334,8 +1463,12 @@
             <button class="sg-btn" data-piano-action="hear">Hear part</button>
           </div></div>`}
           <div class="sg-piano-message" role="status"></div>
-          ${kid() ? `<div class="sg-kidnow" aria-hidden="true"></div>
-          <div class="sg-kidsum"><span class="stars" role="img" hidden></span></div></div>
+          ${kid() ? `<div class="sg-kidnow" aria-hidden="true"><span class="big"></span>
+            <b class="gauge" role="img" aria-label="Score 0%" data-score="0">
+              <span class="track"><i></i><span class="shine"></span></span>
+              <em style="left:${KID_GOAL * 100}%"><span class="spark"></span></em></b></div>
+          <div class="sg-kidsum celebrate"><img class="bunny" src="assets/bunny.png" width="48" height="48" alt="" hidden>
+            <span class="stars" role="img" hidden><span></span><span></span><span></span></span></div></div>
           <button type="button" class="sg-kidparent" aria-label="Grown-ups: press and hold for details" title="Hold for details">👪</button>
           <div class="sg-kidparent-panel">
           <div class="sg-kidgoals" role="group" aria-label="Play it">
