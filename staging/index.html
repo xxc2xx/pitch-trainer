@@ -276,7 +276,7 @@
       body.kid:has(#songsView.sg-piano-mode) :is(#sunsetBanner,#sunsetFooter,#headerRow){display:none !important;}
     }
     @media(max-width:620px){
-      body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:clamp(220px,40svh,360px);}
+      body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:min(40svh,64vw,340px);}   /* keys about piano-shaped: no taller than ~5× their width */
     }
     @media(max-height:500px) and (orientation:landscape){
       body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:clamp(100px,40svh,170px);}
@@ -810,7 +810,7 @@
   </style>
 </head>
 <body data-tab="listen">
-<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#ff9800;color:#000;font:700 10px/1.6 sans-serif;padding:0 8px;border-radius:0 0 6px 6px;pointer-events:none">STAGING 54131bc</div>
+<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#ff9800;color:#000;font:700 10px/1.6 sans-serif;padding:0 8px;border-radius:0 0 6px 6px;pointer-events:none">STAGING 601bf94</div>
   <div id="avatarGate">
     <div class="gate-inner">
       <h2>Welcome! Set up your avatar</h2>
@@ -1087,19 +1087,19 @@
     <p class="hint" id="hint">Tap Start, then sing or play any note</p>
   </div>
 
-  <script src="music-core.js?v=54131bc"></script>
-  <script src="piano.js?v=54131bc"></script>
-  <script src="songs.js?v=54131bc"></script>
-  <script src="hear.js?v=54131bc"></script>
-  <script src="sound.js?v=54131bc"></script>
-  <script src="midi.js?v=54131bc"></script>
-  <script src="songfile.js?v=54131bc"></script>
-  <script src="addsong.js?v=54131bc"></script>
-  <script src="studio.js?v=54131bc"></script>
-  <script src="echo.js?v=54131bc"></script>
-  <script src="today.js?v=54131bc"></script>
-  <script src="notes.js?v=54131bc"></script>
-  <script src="progress.js?v=54131bc"></script>
+  <script src="music-core.js?v=601bf94"></script>
+  <script src="piano.js?v=601bf94"></script>
+  <script src="songs.js?v=601bf94"></script>
+  <script src="hear.js?v=601bf94"></script>
+  <script src="sound.js?v=601bf94"></script>
+  <script src="midi.js?v=601bf94"></script>
+  <script src="songfile.js?v=601bf94"></script>
+  <script src="addsong.js?v=601bf94"></script>
+  <script src="studio.js?v=601bf94"></script>
+  <script src="echo.js?v=601bf94"></script>
+  <script src="today.js?v=601bf94"></script>
+  <script src="notes.js?v=601bf94"></script>
+  <script src="progress.js?v=601bf94"></script>
   <script>
   // ── App configuration: external service settings live here, not inline ──
   // visionModel: the Claude model the browser's sheet-reading fallback uses
