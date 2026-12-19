@@ -5,7 +5,7 @@ without publishing course material (GitHub Pages is public; this never is).
   python3 tools/test-pack.py [port] [pack-dir …]
 
 Serves this checkout to the home Wi-Fi and, under /_pack/, the files in the
-pack folders (default: ~/nueava-data/yamaha/ipad-pack and book-pack —
+pack folders (default: ~/nueava-data/yamaha/ipad-pack and course-pack —
 song.json + video pairs and MusicXML pages). Open the printed address on the
 iPad with ?pack=1: the app imports each pack file once (Add a song's own
 paths) and lists every pack song on her home screen. Ctrl-C stops it.
@@ -17,7 +17,7 @@ import http.server, json, os, socket, sys, urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 args = sys.argv[1:]
 PORT = int(args.pop(0)) if args and args[0].isdigit() else 8765
-PACKS = [os.path.expanduser(p) for p in (args or ['~/nueava-data/yamaha/ipad-pack', '~/nueava-data/yamaha/book-pack'])]
+PACKS = [os.path.expanduser(p) for p in (args or ['~/nueava-data/yamaha/ipad-pack', '~/nueava-data/yamaha/course-pack'])]
 FILES = {}                                   # served name → absolute path
 for d in PACKS:
     for f in sorted(os.listdir(d)):

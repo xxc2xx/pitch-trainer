@@ -407,6 +407,7 @@
       if(!pianoTurn) return;
       endPianoInput();
       cancelAnimationFrame(pianoTurn.guideFrame);
+      if(pianoTurn.guideMedia && media){ try{ media.pause(); }catch(e){} }
       stopKidBeat(pianoTurn);
       if(pianoTurn.guideTag) d.cancelNotes?.(pianoTurn.guideTag);
       pianoTurn = null;
@@ -772,10 +773,46 @@
       }
     }
 
-    function hearPianoPhrase(sing){
+    function finishGuide(turn, sing){
+      turn.guiding = false; turn.guideTag = null; turn.guideMedia = false; turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null;
+      stopKidBeat(turn);
+      drawPianoTurn();
+      turn.heard = turn.heard || {};
+      turn.heard[sing ? 'sing' : 'hear'] = true;
+      const next = !turn.heard.sing ? 'sing' : 'play';
+      if(kid()) spotlight(next);
+      pianoMessage(turn.source === 'off' ? 'Tap Use mic when you’re ready.' : !kid() ? '' : next === 'sing' ? 'Now sing with me 🎤' : 'Your turn! 🎹');
+      if(next === 'play') say('Your turn');
+    }
+    // 👂 on her page with a synced class recording: that bit of the recording, not the computer voice
+    function hearRecording(turn){
+      const first = turn.notes[0], last = turn.notes[turn.notes.length - 1];
+      const from = Math.max(0, MC.beatToSec(take, first.t) - .15), to = MC.beatToSec(take, last.t + (last.d || 1)) + .3;
+      const ac = d.audio(), spb = Math.max(.2, MC.beatToSec(take, first.t + 1) - MC.beatToSec(take, first.t));
+      turn.guiding = true; turn.guideIndex = 0; turn.guideMedia = true;
+      drawPianoTurn(); pianoMessage('Listen to your class 👂'); say('Listen');
+      try{ media.pause(); media.playbackRate = 1; media.currentTime = from; }catch(e){}
+      return media.play().then(() => {
+        startKidBeat(turn, { t0: ac.currentTime + (MC.beatToSec(take, first.t) - from), spb });
+        const follow = () => {
+          if(pianoTurn !== turn || !turn.guideMedia) return;
+          const ct = media.currentTime;
+          if(ct >= to || media.paused || media.ended){ try{ media.pause(); }catch(e){} finishGuide(turn, false); return; }
+          const beat = MC.secToBeat(take, ct);
+          let index = 0;
+          while(index + 1 < turn.notes.length && turn.notes[index + 1].t <= beat) index++;
+          if(index !== turn.guideIndex){ turn.guideIndex = index; drawPianoTurn(); }
+          turn.guideFrame = requestAnimationFrame(follow);
+        };
+        turn.guideFrame = requestAnimationFrame(follow);
+        return true;
+      }).catch(() => { turn.guiding = false; turn.guideMedia = false; return false; });   // couldn't start: the computer voice instead
+    }
+    async function hearPianoPhrase(sing){
       const turn = pianoTurn;
       if(!turn || turn.blocked || turn.guiding) return;
       endPianoInput();
+      if(!sing && kid() && media && take?.sync?.beatTimes?.length > 1 && !take.rough && !take.recordingShift && await hearRecording(turn)) return;
       turn.guiding = true; turn.guideIndex = 0;
       drawPianoTurn(); pianoMessage(sing ? 'Sing with me!' : 'Listen to this part.'); say(sing ? 'Sing with me' : 'Listen');
       turn.heard = turn.heard || {};
@@ -799,14 +836,7 @@
           turn.guideFrame = requestAnimationFrame(updateGuide);
           return;
         }
-        turn.guiding = false; turn.guideTag = null; turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null;
-        stopKidBeat(turn);
-        drawPianoTurn();
-        turn.heard[sing ? 'sing' : 'hear'] = true;
-        const next = !turn.heard.sing ? 'sing' : 'play';
-        if(kid()) spotlight(next);
-        pianoMessage(turn.source === 'off' ? 'Tap Use mic when you’re ready.' : !kid() ? '' : next === 'sing' ? 'Now sing with me 🎤' : 'Your turn! 🎹');
-        if(next === 'play') say('Your turn');
+        finishGuide(turn, sing);
       };
       turn.guideFrame = requestAnimationFrame(updateGuide);
     }

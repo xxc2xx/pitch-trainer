@@ -340,3 +340,15 @@ note to find, a pip per note (gold = found after a retry), stars and one big
 next step. Hold 👪 (1.5 s) for the parent view: per-note beat / hold / loud-
 soft detail, the summary line and the 🐘🐭🫧🐸 goal chips
 (`pitchTrainer_parentView`).
+Course videos + her book (19 Dec): pages ↔ videos were paired by the
+printed page titles (nueava-listen `eval/match_course.py`'s DTW cost can't
+rank pages: short pages "match" anything). `build_own_songs.py` with
+~/nueava-data/yamaha/course-manifest.json → course-songs/: 4 of 13 pairs pass
+score mode (Frog Song, A Magic Carpet, Tug of War, Woodpecker); the other 9
+videos play more than their page (whole-video DTW fails) and stay book-only.
+Test pack ~/nueava-data/yamaha/course-pack = those 4 synced + 9 titled book
+pages. Synced song → 👂 Hear plays that part of the class recording
+(`hearRecording`); a score-mode song.json whose recording is in another key
+(`score.shift`) is put back in the book's key (`recordingShift`) and Hear
+uses the computer voice. `addsong.js` `fromAnalysis` is the one song.json
+→ song path. loadPack drops songs whose file left the pack.
