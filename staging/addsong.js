@@ -137,9 +137,7 @@
         let audioId = null;
         try{
           const res = JSON.parse(await j.text());
-          const song = MC.songFromAnalysis(MC.makeTake({ title: name, source: kind === 'video' ? 'video' : 'audio-file', notes: [] }), res);
-          if(res.melodyModel) song.notesFrom = res.melodyModel;
-          if(res.score && res.score.accepted === false) song.rough = true;
+          const song = fromAnalysis(name, kind, res);
           if(song.notes.length < 2){ skipped.push(name + ' (no tune)'); continue; }
           if($('asClass').checked) song.tag = 'class';
           audioId = song.audioId = 'aud_' + song.id;
@@ -186,11 +184,7 @@
       work('Reading the notes file…', 0.5);
       try{
         const res = JSON.parse(await notesFile.text());
-        const song = MC.songFromAnalysis(MC.makeTake({ title: name, source: kind === 'video' ? 'video' : 'audio-file', notes: [] }), res);
-        if(res.melodyModel) song.notesFrom = res.melodyModel;
-        // score mode tried and failed: the notes came from the recording alone — flag them for the parent
-        if(res.score && res.score.accepted === false) song.rough = true;
-        await save(song, f, kind);
+        await save(fromAnalysis(name, kind, res), f, kind);
       }catch(err){ fail('That notes file can’t be used here — ' + err.message); }
     };
 
@@ -322,6 +316,19 @@
     };
   }
 
+  // a nueava-listen song.json → a song. Score mode puts the sheet's notes at the recording's pitch (score.shift);
+  // she plays them as written in her book, so they go back to the sheet's key and the song remembers the shift
+  // (👂 Hear then uses the computer voice, not a recording in another key)
+  function fromAnalysis(title, kind, res){
+    const sh = res.score && res.score.accepted && res.melodyModel === 'score' ? (res.score.shift || 0) : 0;
+    const r = sh ? { ...res, melody: res.melody.map(n => ({ ...n, m: n.m - sh })) } : res;
+    const song = MC.songFromAnalysis(MC.makeTake({ title, source: kind === 'video' ? 'video' : 'audio-file', notes: [] }), r);
+    if(res.melodyModel) song.notesFrom = res.melodyModel;
+    // score mode tried and failed: the notes came from the recording alone — flag them for the parent
+    if(res.score && res.score.accepted === false) song.rough = true;
+    if(sh) song.recordingShift = sh;
+    return song;
+  }
   // Testing on her iPad from the Mac (tools/test-pack.py, ?pack=1): every file in /_pack/ becomes a song once —
   // song.json + its video paired by title, MusicXML pages on their own. Course material reaches the iPad
   // over home Wi-Fi only, never the public site. → [take ids of every pack song] (new and already there).
@@ -333,6 +340,10 @@
     const have = new Set((await MC.store.listTakes()).map(t => t.id));
     for(const k of Object.keys(done)) if(!have.has(done[k])) delete done[k];      // deleted on the iPad: bring it back
     const files = await (await fetch(base + 'index.json', { cache: 'no-store' })).json();
+    for(const k of Object.keys(done)) if(!files.includes(k)){                       // dropped from the pack: its song goes too
+      try{ const t = (await MC.store.listTakes()).find(x => x.id === done[k]); if(t){ await MC.store.deleteTake(t.id); if(t.audioId) await MC.store.deleteAudio(t.audioId); } }catch(e){}
+      delete done[k];
+    }
     const media = files.filter(f => /\.(mp4|mov|m4a|mp3)$/i.test(f)), jsons = files.filter(f => /\.json$/i.test(f));
     const sheets = files.filter(f => /\.(musicxml|xml|mxl)$/i.test(f));
     const todo = [...jsons, ...sheets].filter(f => !done[f]);
@@ -345,9 +356,7 @@
           const v = media.find(m => packKey(m) === packKey(f));
           if(!v) continue;
           const res = await (await get(f)).json();
-          song = MC.songFromAnalysis(MC.makeTake({ title: f.replace(/\.song\.json$|\.json$/i, '').replace(/_s\b/g, '’s').slice(0, 40), source: 'video', notes: [] }), res);
-          if(res.melodyModel) song.notesFrom = res.melodyModel;
-          if(res.score && res.score.accepted === false) song.rough = true;
+          song = fromAnalysis(f.replace(/\.song\.json$|\.json$/i, '').replace(/_s\b/g, '’s').slice(0, 40), 'video', res);
           const blob = await (await get(v)).blob();
           song.audioId = 'aud_' + song.id;
           song.sync = { ...(song.sync || {}), audioId: song.audioId, kind: 'video' };
