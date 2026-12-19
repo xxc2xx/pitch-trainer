@@ -270,6 +270,8 @@
       [data-arcade] #songsBelow :is(.sg-piano-entry,.sg-stop){width:100%;}
     }
     @media(max-width:620px){
+      /* her song page on a phone: the keys come first, the scenery goes */
+      body.kid:has(#songsView.sg-piano-mode) :is(#sunsetBanner,#sunsetFooter){display:none !important;}
       [data-arcade] #sunsetBanner{
         aspect-ratio:852 / 268;background-image:url(assets/sunset-stage-phone.webp);
       }
@@ -4822,6 +4824,13 @@ Output the token list now, nothing else:`
     });
   }
   kidMode();   // last: setMode needs every mode's state declared above
+  // ?pack=1 from the Mac's tools/test-pack.py (never on GitHub Pages): load every test song, then list them on her home
+  if(/[?&]pack=1\b/.test(location.search)&&!/github\.io$/.test(location.hostname)){
+    const hint=document.getElementById('hint');
+    AddSong.loadPack('_pack/',(i,n,f)=>{ if(n) console.log(`pack ${i}/${n} ${f}`); })
+      .then(ids=>{ songs.setTestShelf?.(ids); songs.shelf(); })
+      .catch(e=>console.warn('pack: not loaded',e));
+  }
   </script>
 </body>
 </html>

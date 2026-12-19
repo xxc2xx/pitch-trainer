@@ -324,3 +324,14 @@ to ~/nueava-data/yamaha/book-pack ("Book 2-1 p18-19.musicxml"). Add a song's
 MIDI / MusicXML option takes several files at once; songfile.js keeps
 dynamics, staccato and slurs (→ note `dyn` / `art`). Her first right note
 starts the beat when she didn't tap 🎹 Play first.
+
+Testing with every song (19 Dec): `python3 tools/test-pack.py` serves this
+checkout to the home Wi-Fi plus /_pack/ (default ~/nueava-data/yamaha/
+ipad-pack + book-pack). `?pack=1` (never on github.io) imports each pack file
+once (`AddSong.loadPack`, ids in `pitchTrainer_pack`) and lists every pack
+song as titled tiles on her home. Course material never goes to Pages.
+Codex layout review (19 Dec) fixes: no key scored during the count-in ("Wait
+for Go!", then "Go!"), beat runs 4 grace beats then untimed; first run
+spotlights 👂 → 🎤 → 🎹 with spoken cues (speechSynthesis); rests drawn and
+bars from beat positions; guide plays staccato short and dynamics at level;
+one big primary action at the end; phone hides the scenery on her page.
