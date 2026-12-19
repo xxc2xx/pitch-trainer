@@ -32,6 +32,15 @@
   // Kid mode: the song a grown-up set for this week, and the songs she has finished (newest first)
   const WEEK_KEY = MC.ns('pitchTrainer_thisWeek');
   const LEARNED_KEY = MC.ns('pitchTrainer_learned');
+  const KID_COPY = {
+    en: { week: 'This week', class: 'Class songs', book: 'My book', own: 'My songs', library: 'Song library',
+      stars: (n) => n + ' of 3 stars' },
+    'zh-hant': { week: '本週歌曲', class: '課堂歌曲', book: '我的課本', own: '我的歌曲', library: '歌曲庫',
+      stars: (n) => '獲得 ' + n + ' 顆星（共 3 顆）' },
+    'zh-hans': { week: '本周歌曲', class: '课堂歌曲', book: '我的课本', own: '我的歌曲', library: '歌曲库',
+      stars: (n) => '获得 ' + n + ' 颗星（共 3 颗）' },
+  };
+  const kidCopy = () => KID_COPY[document.documentElement.lang.toLowerCase()] || KID_COPY.en;
   const FLAT_KEYS = new Set(['F','Bb','Eb','Ab','Db','Gb']);
   const DIATONIC = { C:0, D:1, E:2, F:3, G:4, A:5, B:6 };
   const SHARP_SPELL = [['C',''],['C','♯'],['D',''],['D','♯'],['E',''],['F',''],['F','♯'],['G',''],['G','♯'],['A',''],['A','♯'],['B','']];
@@ -120,124 +129,185 @@
   .sg-piano-count i{width:12px;height:12px;border:1px solid var(--line-strong);border-radius:2px;}
   .sg-piano-count i[data-done]{background:var(--now);}
   .sg-piano-actions{display:flex;align-items:center;gap:6px;}
-  .sg-kidhome{display:grid;gap:18px;justify-items:center;padding:8px 0;}
-  .sg-week{display:grid;justify-items:center;gap:10px;width:min(100%,460px);padding:22px 16px;border:3px solid var(--accent);
-    border-radius:22px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit;}
-  .sg-week .ic{font-size:clamp(4rem,14vw,7rem);line-height:1;}
-  .sg-week .go{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--now);color:var(--stage);font-size:2.4rem;}
-  .sg-week .nm,.sg-tile .nm{font-size:.8rem;font-weight:700;color:var(--text-2);}
-  .sg-kidhome .dots{display:flex;gap:6px;justify-content:center;}
-  .sg-kidhome .dots i{width:18px;height:18px;border-radius:50%;}
-  .sg-learned{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;}
-  .sg-tile{display:grid;justify-items:center;gap:4px;width:96px;padding:10px 4px;border:2px solid var(--line-strong);border-radius:16px;
-    background:var(--surface);color:var(--text);cursor:pointer;font:inherit;}
-  .sg-tile .ic{font-size:2.4rem;line-height:1;}
+  /* Musicland's child shelf and score desk share the same ink, paper and controls. */
+  #songsView:has(.sg-kidhome){flex:1;min-height:0;}
+  .sg-kidhome{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:clamp(14px,2.5svh,24px);min-height:0;flex:1;padding:4px 0;}
+  .sg-feature{display:grid;gap:8px;}
+  .sg-feature h2{font:700 clamp(1.15rem,3.5vw,1.65rem)/1.12 Pixelify,system-ui,sans-serif;color:var(--text);}
+  .sg-week{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(12px,3vw,32px);
+    width:100%;min-height:clamp(108px,19svh,166px);padding:clamp(12px,2.8vw,28px);border:0;border-radius:22px;
+    background:#f7dda9;color:#30213e;cursor:pointer;text-align:left;box-shadow:0 6px 20px #120e2433;}
+  .sg-week .nm{font:700 clamp(1.55rem,5.8vw,3.2rem)/1.04 Pixelify,system-ui,sans-serif;overflow-wrap:anywhere;}
+  .sg-week .go{display:grid;place-items:center;width:clamp(48px,9vw,72px);aspect-ratio:1;border-radius:50%;background:#342750;color:#fff3d7;}
+  .sg-week .go::before{content:'';width:21px;height:24px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);margin-left:4px;}
+  .sg-cover{position:relative;display:grid;place-items:center;isolation:isolate;width:56px;aspect-ratio:1;
+    border-radius:14px;background:var(--cover,#bce3d5);color:#30213e;overflow:hidden;}
+  .sg-cover .ic{font:2rem/1 system-ui,sans-serif;}
+  .sg-week .sg-cover{width:clamp(64px,14vw,116px);border-radius:20px;}
+  .sg-week .sg-cover .ic{font-size:clamp(2.45rem,7vw,5rem);}
+  .sg-cover .melody{position:absolute;inset:20% 12%;background:repeating-linear-gradient(to bottom,#39285238 0 1px,transparent 1px 25%);}
+  .sg-cover .melody i{position:absolute;left:var(--x);bottom:var(--y);width:19%;aspect-ratio:1.3;
+    border-radius:50%;background:#38284e;transform:rotate(-23deg);box-shadow:inset 0 -3px var(--pitch);}
+  .sg-cover .melody i::after{content:'';position:absolute;right:0;bottom:40%;width:1.5px;height:100%;background:#38284e;
+    transform:rotate(23deg);transform-origin:bottom;}
+  .sg-kidfolders{display:flex;gap:8px;flex-wrap:wrap;}
+  .sg-kidfolders button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1px solid #81739c;
+    border-radius:12px;background:transparent;color:var(--text);font:700 .92rem/1.2 system-ui,sans-serif;cursor:pointer;}
+  .sg-kidfolders button[aria-pressed="true"]{background:#d6c9ed;border-color:#d6c9ed;color:#30213e;}
+  .sg-kidlibrary{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#9f8ebd transparent;padding:3px 5px 8px;}
+  .sg-learned{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 14px;align-content:start;}
+  .sg-tile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:68px;padding:6px 12px 6px 6px;
+    border:0;border-radius:14px;background:#33294e;color:var(--text);cursor:pointer;text-align:left;font:700 1rem/1.22 system-ui,sans-serif;}
+  .sg-tile .nm{overflow-wrap:anywhere;}
+  .sg-tile .go{width:9px;height:9px;border-top:2px solid #d6c9ed;border-right:2px solid #d6c9ed;transform:rotate(45deg);}
+  .sg-kidhome [hidden],#songsView.sg-kid-on [hidden]{display:none !important;}
+  .sg-kidhome button:focus-visible,#songsView.sg-kid-on button:focus-visible{outline:3px solid var(--now);outline-offset:2px;}
+  .sg-kidhome button,.sg-kidbtns button,#songsView.sg-kid-on .sg-piano-result button{transition:transform 120ms cubic-bezier(.23,1,.32,1);}
+  .sg-kidhome button:active,.sg-kidbtns button:active,#songsView.sg-kid-on .sg-piano-result button:active{transform:scale(.97);}
+  @media(hover:hover) and (pointer:fine){
+    .sg-tile:hover{background:#463765;}
+    .sg-week:hover .go{background:#533c70;}
+  }
+
   #songsView.sg-kid-on :is(#sgGear,#sgOptions,.sg-part-name,.sg-piano-count,.sg-piano-cards){display:none;}
-  /* her song page: sheet music big on the left, how it went on the right, piano below */
-  body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:14px;align-items:stretch;}
-  @media(max-width:640px){body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice{grid-template-columns:1fr;gap:8px;}
-    #songsView.sg-kid-on .sg-kidbtns{flex:1 1 100%;grid-column:1/-1;justify-content:flex-end;}
-    .sg-kidsheet{min-height:150px;}}
-  .sg-kidstage{position:relative;display:grid;grid-template-rows:auto 1fr;border-radius:14px;background:#fbf6e6;padding:8px;}
-  .sg-kidsheet{display:grid;place-items:center;min-height:clamp(150px,30svh,300px);}
-  .sg-kidbeat{display:flex;justify-content:center;align-items:center;gap:14px;min-height:34px;}
-  .sg-kidbeat i{width:22px;height:22px;border-radius:50%;background:#e2dcc6;border:2px solid #c9c1a6;transition:background .06s,transform .06s;}
-  .sg-kidbeat i:first-of-type{width:28px;height:28px;}
-  .sg-kidbeat i[data-on]{background:#ffb703;border-color:#e08e00;transform:scale(1.25);}
-  .sg-kidbeat .n{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:800 clamp(4rem,12vw,8rem)/1 system-ui,sans-serif;color:#e08e00;opacity:.85;}
+  #songsView.sg-kid-on.sg-piano-mode{min-height:0;flex:1;}
+  #songsView.sg-kid-on .sg-top{flex:none;}
+  body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice{display:grid;flex:1;min-height:0;
+    grid-template-columns:minmax(0,2fr) minmax(236px,1fr);gap:12px;align-items:stretch;padding-block:8px;}
+  .sg-kidstage{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;
+    border-radius:20px;background:#fff8e8;padding:10px 12px 4px;box-shadow:inset 0 -4px #e9d9b9;}
+  .sg-kidbeat{display:flex;justify-content:center;align-items:center;gap:12px;min-height:30px;}
+  .sg-kidbeat i{width:12px;height:12px;border-radius:50%;background:#e6d9bd;border:1px solid #ac9c7e;}
+  .sg-kidbeat i:first-of-type{width:17px;height:17px;}
+  .sg-kidbeat i[data-on]{background:#f9b933;border-color:#935218;transform:scale(1.2);}
+  .sg-kidbeat .n{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none;
+    font:800 clamp(3rem,10vw,7rem)/1 Pixelify,system-ui,sans-serif;color:#583410;text-shadow:0 2px 0 #fff8e8;background:#fff8e8cb;border-radius:inherit;}
   .sg-kidbeat .n:empty{display:none;}
-  .sg-kidsheet svg{width:100%;height:100%;max-height:330px;}
-  .sg-kidsheet{position:relative;overflow:hidden;}
-  @media(prefers-reduced-motion:reduce){.sg-kidsheet svg{transition:none !important;}}
-  .sg-kidside{display:flex;flex-direction:column;gap:8px;min-width:0;}
-  .sg-kidside .sg-piano-message{text-align:left;font-weight:800;font-size:1.15rem;min-height:1.4em;}
+  .sg-kidsheet,.sg-kidcredits{position:relative;overflow:hidden;min-width:0;min-height:0;}
+  .sg-kidsheet svg{width:100%;height:100%;display:block;}
+  .sg-kidcredits{position:absolute;inset:0;z-index:1;pointer-events:none;}
+  .sg-kidring{position:absolute;border-radius:50%;border:4px solid #f2b84b;box-shadow:0 0 0 4px rgba(242,184,75,.22),inset 0 0 0 3px rgba(255,255,255,.6);pointer-events:none;z-index:1;}
+  .sg-kidring .combo{position:absolute;left:50%;top:-1.6em;transform:translateX(-50%);font:900 1rem/1 system-ui,sans-serif;color:#b06a00;}
+  .sg-kidnow .gauge{position:relative;display:block;width:clamp(110px,22vw,200px);height:14px;border-radius:7px;background:#3d3260;border:2px solid var(--line-strong);overflow:visible;}
+  .sg-kidnow .gauge i{display:block;height:100%;border-radius:5px;background:#9ad7c2;transition:width .25s ease;}
+  .sg-kidnow .gauge.pass i{background:#f6c64f;}
+  .sg-kidnow .gauge em{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:#f6c64f;border-radius:2px;}
+  @media(prefers-reduced-motion:reduce){.sg-kidnow .gauge i{transition:none;}}
+  .sg-credit{position:absolute;display:block;padding:4px 8px;border-radius:14px;background:#ffcf65;color:#3b281f;
+    font:800 1.08rem/1 system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 8px #69431e36;
+    animation:sgCredit 290ms cubic-bezier(.23,1,.32,1) both;}
+  .sg-credit.soft{padding:2px 5px;background:#ebe0f4;color:#5a3c70;font-size:.92rem;box-shadow:none;animation-name:sgCreditSoft;}
+  @keyframes sgCredit{
+    0%{transform:translate(-50%,-75%) scale(.88);}
+    34%{transform:translate(-50%,-122%) scale(1.08);}
+    69%{opacity:1;}
+    100%{transform:translate(-50%,-172%);opacity:0;}
+  }
+  @keyframes sgCreditSoft{
+    0%{transform:translate(-50%,-80%) scale(.92);opacity:.9;}
+    50%{opacity:.9;}
+    100%{transform:translate(-50%,-135%);opacity:0;}
+  }
+
+  .sg-kidside{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;
+    padding:12px;border-radius:20px;background:#33294e;}
+  .sg-kidcoach{display:grid;align-content:center;justify-items:center;gap:12px;min-height:0;padding-inline:34px;}
+  #songsView.sg-kid-on .sg-piano-message{min-height:0;margin:0;padding:0;text-align:center;
+    font:700 clamp(.95rem,2.5vw,1.35rem)/1.14 system-ui,sans-serif;text-wrap:balance;}
+  #songsView.sg-kid-on .sg-piano-message:empty{display:none;}
+  .sg-kidparent{position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:13px;border:1px solid #81739c;
+    background:#33294e;color:#eee5ff;font-size:1.15rem;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;z-index:1;}
+  .sg-piano-practice[data-parent] .sg-kidparent{border-color:var(--now);background:#493b65;}
+  .sg-kidparent-panel{display:none;}
+  .sg-piano-practice[data-parent] .sg-kidside{grid-template-rows:auto minmax(0,1fr) auto;gap:6px;}
+  .sg-piano-practice[data-parent] .sg-kidcoach{justify-items:start;padding:0 46px 0 0;min-height:42px;}
+  .sg-piano-practice[data-parent] .sg-kidparent-panel{display:grid;align-content:start;gap:8px;overflow:auto;
+    overscroll-behavior:contain;scrollbar-color:#9f8ebd transparent;padding:3px;}
+  .sg-piano-practice[data-parent] .sg-kidnow,.sg-piano-practice[data-parent] .sg-kidsum .stars{display:none;}
+  .sg-kidgoals{display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
+  .sg-kidgoals button{width:44px;height:44px;border-radius:10px;border:1px solid #81739c;background:#2a2242;font-size:1.3rem;cursor:pointer;}
+  .sg-kidgoals button[aria-pressed="true"]{border-color:var(--now);background:#4a625e;}
+  .sg-kidgoals .sep{height:22px;width:1px;background:#81739c;}
   .sg-kidfb{list-style:none;margin:0;padding:0;display:grid;gap:6px;}
-  .sg-kidfb li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:var(--surface-2,rgba(255,255,255,.06));color:var(--text);font-size:.92rem;}
-  .sg-kidfb li[data-wait]{opacity:.45;}
+  .sg-kidfb li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#29203e;color:var(--text);font-size:.84rem;}
+  .sg-kidfb li[data-wait]{opacity:.65;}
   .sg-kidfb li[data-now]{outline:2px solid var(--now);}
-  .sg-kidfb li i{display:grid;place-items:center;min-width:46px;height:30px;padding:0 6px;border-radius:15px;background:var(--c);color:#111;font:800 .9rem/1 inherit;font-style:normal;}
-  .sg-kidfb li .ok{color:var(--now);} .sg-kidfb li .meh{color:var(--gold);}
-  .sg-kidgoals{display:flex;gap:6px;align-items:center;}
-  .sg-kidside{position:relative;}
-  .sg-kidparent{position:absolute;top:0;right:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--line-strong);
-    background:transparent;font-size:1.1rem;opacity:.45;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;}
-  .sg-piano-practice[data-parent] .sg-kidparent{opacity:1;border-color:var(--now);}
-  /* child view: one big note, a tick per note; the rest is the parent view */
-  .sg-piano-practice:not([data-parent]) :is(.sg-kidgoals,.sg-kidfb,.sg-kidsum .detail){display:none;}
-  .sg-piano-practice[data-parent] .sg-kidnow{display:none;}
-  .sg-kidnow{display:grid;justify-items:center;gap:14px;padding:18px 0 6px;}
-  .sg-kidnow .big{display:grid;place-items:center;min-width:clamp(130px,19vw,200px);height:clamp(130px,19vw,200px);border-radius:50%;
-    background:var(--c);color:#111;font:900 clamp(3.2rem,8.5vw,5.6rem)/1 system-ui,sans-serif;opacity:.55;transition:transform .15s,opacity .15s;}
-  .sg-kidnow .big.on{opacity:1;outline:4px solid var(--now);outline-offset:4px;}
-  .sg-kidnow .big.done{background:var(--now);opacity:1;min-width:96px;height:96px;font-size:4rem;}
-  .sg-kidnow:has(.big.done){padding-top:6px;gap:8px;}
-  .sg-kidnow .pips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
-  .sg-kidnow .pips i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-strong);}
-  .sg-kidnow .pips i[data-now]{border-color:var(--now);}
-  .sg-kidnow .pips .bar{display:block;width:clamp(90px,20vw,180px);height:12px;border-radius:6px;border:2px solid var(--line-strong);overflow:hidden;}
+  .sg-kidfb li i{display:grid;place-items:center;min-width:42px;height:28px;padding:0 6px;border-radius:9px;
+    background:var(--c);color:#111;font-size:.9rem;font-weight:800;font-style:normal;}
+  .sg-kidfb li .ok{color:var(--now);} .sg-kidfb li .meh,.sg-kidfb li .late{color:var(--gold);}
+  .sg-kidfb li .early{color:#b5d4ff;} .sg-kidfb li .ask{margin-left:auto;font-size:1.1rem;}
+  .sg-kidfb li > span{display:flex;flex-wrap:wrap;gap:2px 6px;}
+  .sg-kidnow{display:grid;justify-items:center;gap:12px;min-width:0;}
+  .sg-kidnow .big{display:grid;place-items:center;min-width:clamp(100px,13vw,162px);aspect-ratio:1;
+    border-radius:50%;background:var(--c);color:#231933;font:700 clamp(3rem,8vw,5.3rem)/1 Pixelify,system-ui,sans-serif;}
+  .sg-kidnow .big.on{outline:3px solid var(--now);outline-offset:4px;}
+  .sg-kidnow .pips{display:flex;gap:clamp(4px,.6vw,8px);justify-content:center;flex-wrap:wrap;}
+  .sg-kidnow .pips i{width:11px;height:11px;border-radius:50%;border:1px solid #a99ac6;}
+  .sg-kidnow .pips i[data-now]{outline:1px solid var(--now);outline-offset:1px;}
+  .sg-kidnow .pips .bar{display:block;width:clamp(96px,19vw,168px);height:8px;border-radius:8px;background:#655780;overflow:hidden;}
   .sg-kidnow .pips .bar i{display:block;height:100%;width:0;border:0;border-radius:0;background:var(--now);}
   .sg-kidnow .pips i[data-got]{background:var(--now);border-color:var(--now);}
-  .sg-kidnow .pips i[data-found]{background:var(--gold,#ffd54f);border-color:var(--gold,#ffd54f);}
-  .sg-piano-practice:not([data-parent]) .sg-kidsum{text-align:center;}
-  .sg-piano-practice:not([data-parent]) .sg-kidside .sg-piano-message{text-align:center;font-size:1.4rem;}
-  .sg-piano-practice:not([data-parent]) .sg-piano-result{justify-content:center;}
-  /* the pixel font draws "fi" as one glyph ("Listen first" read "Listen Arst"); themes set font with the shorthand */
-  #songsView.sg-kid-on, #songsView.sg-kid-on *, .sg-kidhome, .sg-kidhome *{font-variant-ligatures:none !important;font-feature-settings:"liga" 0,"clig" 0,"calt" 0,"dlig" 0 !important;}
-  /* iPhone upright: short sheet, the note circle beside the message, then the keys */
-  @media(max-width:640px){
-    .sg-kidstage{padding:4px;} .sg-kidbeat{min-height:24px;gap:10px;} .sg-kidbeat i{width:16px;height:16px;} .sg-kidbeat i:first-of-type{width:20px;height:20px;}
-    .sg-kidsheet{min-height:0;height:clamp(150px,calc(100svh - 640px),300px);}   /* takes what the keys leave */
-    .sg-kidside{max-height:none;overflow:visible;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;}
-    .sg-kidside > *{grid-column:1 / -1;}
-    .sg-piano-practice:not([data-parent]) .sg-kidside .sg-kidnow{grid-column:1;grid-row:1 / span 2;padding:0;gap:6px;}
-    .sg-piano-practice:not([data-parent]) .sg-kidside .sg-piano-message{grid-column:2;grid-row:1;text-align:left;font-size:1.2rem;}
-    .sg-piano-practice:not([data-parent]) .sg-kidside .sg-kidsum{grid-column:2;grid-row:2;text-align:left;}
-    .sg-piano-practice:not([data-parent]) .sg-kidside .sg-piano-targets{grid-column:1 / -1;}
-    .sg-kidnow .big{min-width:84px;height:84px;font-size:2.4rem;} .sg-kidnow .big.done{min-width:64px;height:64px;font-size:2.4rem;}
-    .sg-kidnow .pips i{width:14px;height:14px;}
-    .sg-kidparent{width:40px;height:40px;}
-    #songsView.sg-kid-on .sg-piano-result button[data-primary]{min-width:120px;min-height:60px;font-size:1.25rem;}
-    .sg-kidbtns button{width:44px;height:44px;font-size:1.3rem;}
-  }
-  /* iPhone on its side: sheet and note side by side, all 15 keys below */
-  @media(max-height:500px) and (orientation:landscape){
-    body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice{grid-template-columns:minmax(0,1.5fr) minmax(200px,1fr);gap:8px;}
-    .sg-kidstage{padding:2px 6px;} .sg-kidbeat{min-height:20px;} .sg-kidbeat i{width:14px;height:14px;} .sg-kidbeat i:first-of-type{width:18px;height:18px;}
-    .sg-kidsheet{min-height:0;height:clamp(90px,30svh,140px);}
-    .sg-kidside{max-height:clamp(120px,40svh,170px);}
-    .sg-kidnow{padding:2px 0;gap:6px;} .sg-kidnow .big{min-width:76px;height:76px;font-size:2.2rem;} .sg-kidnow .big.done{min-width:56px;height:56px;font-size:2rem;}
-    .sg-kidside .sg-piano-message{font-size:1rem;min-height:1.2em;}
-    #songsView.sg-kid-on .sg-top{min-height:44px;padding-block:2px;padding-right:50px;}   /* room for the grown-ups ⚙︎ */
-    .sg-kidbtns button{width:40px;height:40px;font-size:1.2rem;}
-    #songsView.sg-kid-on .sg-piano-result button[data-primary]{min-width:110px;min-height:48px;font-size:1.1rem;}
-  }
-  .sg-kidgoals button{width:48px;height:48px;border-radius:10px;border:2px solid var(--line-strong);background:var(--surface);font-size:1.3rem;cursor:pointer;opacity:.55;}
-  .sg-kidgoals button[aria-pressed="true"]{opacity:1;border-color:var(--now);background:color-mix(in srgb,var(--now) 22%,var(--surface));}
-  .sg-kidgoals .sep{width:1px;height:26px;background:var(--line-strong);}
-  .sg-kidfb li > span{display:flex;flex-wrap:wrap;gap:2px 6px;}
-  .sg-kidfb li .early{color:#8ab8ff;} .sg-kidfb li .ask{margin-left:auto;font-size:1.1rem;} .sg-kidfb li .late{color:#ffcf5a;}
-  .sg-kidsum{font-weight:800;font-size:1.05rem;color:var(--text);}
-  .sg-kidsum .stars{display:block;font-size:1.8rem;letter-spacing:2px;}
-  #songsView.sg-kid-on .sg-piano-targets{min-height:0;padding:0;border:0;background:none;justify-content:flex-start;}
+  .sg-kidnow .pips i[data-found]{background:var(--gold);border-color:var(--gold);}
+  .sg-piano-practice[data-complete]:not([data-parent]) .sg-kidcoach{padding-inline:0;}
+  .sg-piano-practice[data-complete] .sg-kidnow,.sg-piano-practice:not([data-parent]) .sg-kidsum .detail{display:none;}
+  .sg-kidsum{color:var(--text);font-size:.88rem;}
+  .sg-kidsum:has(.stars[hidden]),.sg-kidsum.detail:empty{display:none;}
+  .sg-kidsum .stars{display:flex;align-items:center;justify-content:center;gap:10px;color:#fbd77e;font-size:clamp(2.1rem,5vw,3.5rem);line-height:1;}
+  .sg-kidsum .stars .empty{color:#c8b9e6;}
+  #songsView.sg-kid-on .sg-piano-targets{min-height:0;padding:0;border:0;background:none;}
   #songsView.sg-kid-on .sg-piano-targets:has(.sg-piano-result[hidden]){display:none;}
-  #songsView.sg-kid-on .sg-piano-result{display:flex;gap:8px;flex-wrap:wrap;}
-  #songsView.sg-kid-on .sg-piano-result button{min-width:72px;min-height:56px;font-size:1.15rem;}
-  /* Hear / Sing / Play + key hints: small icons in the title row */
-  .sg-kidbtns{display:flex;gap:6px;align-items:center;margin-left:auto;}
-  .sg-kidbtns button{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:12px;
-    border:2px solid var(--line-strong);background:var(--surface);color:var(--text);font-size:1.5rem;line-height:1;cursor:pointer;}
-  .sg-kidbtns button[data-piano-action="play"]{border-color:var(--now);}
-  .sg-kidbtns button:disabled{opacity:.45;}
-  .sg-kidbtns .sep{width:1px;height:30px;background:var(--line-strong);margin:0 2px;}
-  .sg-kidbtns button[data-keys]{font-size:.8rem;font-weight:800;}
-  .sg-kidbtns button[data-keys][aria-pressed="false"]{opacity:.75;}
-  .sg-kidbtns button[data-keys][aria-pressed="true"]{border-color:var(--now);background:color-mix(in srgb,var(--now) 22%,var(--surface));}
-  .sg-kidbtns button[data-next]{border-color:var(--gold,#ffd54f);animation:sgNext 1.1s ease-in-out infinite;}
-  @keyframes sgNext{50%{transform:scale(1.12);box-shadow:0 0 0 6px color-mix(in srgb,var(--gold,#ffd54f) 35%,transparent);}}
-  @media(prefers-reduced-motion:reduce){.sg-kidbtns button[data-next]{animation:none;outline:3px solid var(--gold,#ffd54f);}}
-  #songsView.sg-kid-on .sg-piano-result button[data-primary]{min-width:150px;min-height:72px;font-size:1.45rem;border-color:var(--now);}
-  #songsView.sg-kid-on .sg-piano-result [data-piano-action="home"]{min-width:56px;min-height:56px;font-size:1.1rem;}
-  .sg-kidside{max-height:clamp(240px,46svh,400px);overflow:auto;}
+  #songsView.sg-kid-on .sg-piano-result{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;}
+  #songsView.sg-kid-on .sg-piano-result button{min-width:48px;min-height:48px;border:1px solid #a99ac6;border-radius:13px;
+    background:#45375e;color:#fff8e8;font:750 1.1rem/1.15 system-ui,sans-serif;}
+  #songsView.sg-kid-on .sg-piano-result button[data-primary]{min-width:128px;background:#bcebdc;border-color:#bcebdc;color:#27203e;}
+
+  .sg-kidbtns,.sg-kidbtns .sg-kidtools{display:flex;gap:5px;align-items:center;}
+  .sg-kidbtns{gap:10px;margin-left:auto;}
+  .sg-kidbtns .sg-kidtools + .sg-kidtools{padding-left:10px;border-left:1px solid #81739c;}
+  .sg-kidbtns button{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;
+    border:1px solid #81739c;background:#33294e;color:#fff8e8;font-size:1.35rem;line-height:1;cursor:pointer;}
+  .sg-kidbtns button:disabled{opacity:.5;}
+  .sg-kidbtns button[data-keys]{font-size:.94rem;font-weight:800;}
+  .sg-kidbtns button[aria-pressed="true"]{border-color:var(--now);background:#3a5558;}
+  .sg-kidbtns button[data-next]{color:#30213e;background:#f7dda9;border-color:#f7dda9;animation:sgNext 1.1s ease-in-out 3;}
+  @keyframes sgNext{50%{transform:scale(1.06);}}
+  #songsView.sg-kid-on,.sg-kidhome{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"calt" 0,"dlig" 0;}
+  @media(max-width:650px){
+    body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice{grid-template-columns:minmax(0,1fr);
+      grid-template-rows:minmax(0,1fr) auto;gap:8px;}
+    body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice[data-parent]{grid-template-rows:minmax(0,1fr) minmax(0,1fr);}
+    #songsView.sg-kid-on .sg-kidbtns{grid-row:2;grid-column:1/-1;margin:0;justify-content:space-between;}
+    .sg-kidstage{padding:8px 6px 4px;}
+    .sg-kidside{padding:9px 12px;}
+    .sg-kidcoach{min-height:105px;padding:0 44px 0 4px;}
+    .sg-kidnow{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;}
+    .sg-kidnow .big{min-width:60px;font-size:2.25rem;}
+    .sg-piano-practice[data-complete]:not([data-parent]) .sg-kidcoach{min-height:52px;}
+    .sg-piano-practice[data-complete]:not([data-parent]) .sg-kidside{gap:6px;}
+  }
+  @media(max-height:500px) and (orientation:landscape){
+    .sg-kidhome{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-rows:auto minmax(0,1fr);gap:10px 20px;}
+    .sg-feature{grid-row:1/-1;align-content:start;}
+    .sg-learned{grid-template-columns:1fr;}
+    .sg-week{grid-template-columns:auto minmax(0,1fr);gap:10px;}
+    .sg-week .go{grid-column:2;}
+    .sg-week .nm{font-size:clamp(1.4rem,3.5vw,2.2rem);}
+    body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice{gap:8px;padding-block:4px;}
+    .sg-kidstage{padding:4px 8px 2px;}
+    .sg-kidbeat{min-height:20px;}
+    .sg-kidnow{gap:8px;}
+    .sg-kidnow .big{min-width:64px;font-size:2.25rem;}
+    .sg-kidcoach{gap:8px;}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .sg-kidsheet svg{transition:none !important;}
+    .sg-credit,.sg-credit.soft{transform:translate(-50%,-110%);animation:sgCreditFade 290ms linear both;}
+    @keyframes sgCreditFade{70%{opacity:1;} 100%{opacity:0;}}
+    .sg-kidbtns button[data-next]{animation:none;}
+    .sg-kidbeat i[data-on]{transform:none;}
+    .sg-kidhome button,.sg-kidbtns button,#songsView.sg-kid-on .sg-piano-result button{transition:none;}
+    .sg-kidhome button:active,.sg-kidbtns button:active,#songsView.sg-kid-on .sg-piano-result button:active{transform:none;}
+  }
   .sg-cue .pips{margin-left:auto;display:grid;grid-auto-flow:column;gap:3px;}
   .sg-cue .pips i{width:clamp(9px,2vw,15px);height:14px;border:1px solid var(--line-strong);border-radius:2px;}
   .sg-cue .pips i[data-lit]{background:var(--now);border-color:var(--now);}
@@ -410,7 +480,7 @@
     let runStart = 0;             // performance.now() when the run began (practice log)
     let onDone = null;            // set by songs.play(): a lesson path takes the result instead of the shelf
     let mediaReady = Promise.resolve(), mediaLoading = false;
-    let pianoTurn = null, pianoPane = null;
+    let pianoTurn = null, pianoPane = null, kidSheetObserver = null;
     let speedButton = null, countInEl = null;
     const PART_NOTES = 4;
 
@@ -439,6 +509,8 @@
 
     function closePianoTurn(){
       if(!pianoTurn) return;
+      kidSheetObserver?.disconnect();
+      kidSheetObserver = null;
       endPianoInput();
       cancelAnimationFrame(pianoTurn.guideFrame);
       if(pianoTurn.guideMedia && media){ try{ media.pause(); }catch(e){} }
@@ -477,11 +549,7 @@
       const sheet = pianoPane.querySelector('.sg-kidsheet');
       const beatRow = pianoPane.querySelector('.sg-kidbeat');
       if(beatRow && !beatRow.children.length) beatRow.innerHTML = '<span class="n"></span>' + '<i></i>'.repeat(Math.max(2, Math.round(take ? bpbOf(take) : 4)));
-      if(sheet){
-        sheet.innerHTML = kidSheet(turn.notes, note ? displayIndex : -1);
-        rollSheet(sheet);
-        drawKidFeedback(turn, finished, displayIndex);
-      }
+      if(sheet) drawKidFeedback(turn, finished, displayIndex);
       host.querySelectorAll('.sg-kidbtns [data-piano-action]').forEach(b => { b.disabled = turn.guiding || turn.blocked; });
       if(finished && take) addLearned(take.id);
       const select = host.querySelector('#sgPianoPart');
@@ -507,6 +575,10 @@
       }
       advance.hidden = !!note || turn.guiding || turn.part + 1 >= turn.parts.length;
       target.querySelector('.sg-piano-result').hidden = replay.hidden && advance.hidden && (!home || home.hidden);
+      if(sheet){
+        sheet.innerHTML = kidSheet(turn.notes, note ? displayIndex : -1);
+        rollSheet(sheet);
+      }
       const mic = host.querySelector('#sgPianoMic');
       if(mic) mic.setAttribute('aria-pressed', String(turn.source === 'mic'));
       const entry = host.querySelector('#sgPianoMode');
@@ -537,7 +609,8 @@
       const yOf = st => bottom - (st - 30) * gap / 2;            // E4 (30) sits on the bottom line
       const ink = '#1c1b2e', line = (x1, x2, y1, y2, w = 1.6) => `<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="#2a2a3a" stroke-width="${w}"/>`;
       const nowK = items.findIndex(it => it.n && it.i === now);
-      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMid meet" data-w="${W}" data-h="${H}" data-x="${nowK < 0 ? 0 : x0 + slot * nowK + slot / 2}">`;
+      const tx = items.map((it, k) => [+it.t.toFixed(3), x0 + slot * k + slot / 2]);
+      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMid meet" data-w="${W}" data-h="${H}" data-x="${nowK < 0 ? 0 : x0 + slot * nowK + slot / 2}" data-tx='${JSON.stringify(tx)}'>`;
       for(let i = 0; i < 5; i++) svg += line(6, W - 6, bottom - i * gap, bottom - i * gap);
       svg += `<text x="8" y="${bottom + 10}" font-size="78" font-family="'Times New Roman',serif" fill="#2a2a3a">𝄞</text>`;
       svg += line(W - 6, W - 6, bottom - 4 * gap, bottom, 3);
@@ -562,9 +635,9 @@
         for(let l = 28; l >= st; l -= 2) if(l < 30) svg += line(x - 17, x + 17, yOf(l), yOf(l));
         for(let l = 40; l <= st; l += 2) svg += line(x - 17, x + 17, yOf(l), yOf(l));
         const dur = n.d || 1, open = dur >= 2 - E, stem = dur < 4 - E, up = st < 34;
-        const fill = open ? '#fbf6e6' : colors ? MC.colorOf(n.m) : ink;
+        const fill = open ? '#fff8e8' : colors ? MC.colorOf(n.m) : ink;
         if(MC.isBlack(n.m)) svg += `<text x="${x - 30}" y="${y + 7}" font-size="22" fill="${ink}">♯</text>`;
-        svg += `<ellipse cx="${x}" cy="${y}" rx="10" ry="7.5" transform="rotate(-20 ${x} ${y})" fill="${fill}" stroke="${colors ? MC.colorOf(n.m) : ink}" stroke-width="${open ? 3 : 1.5}"/>`;
+        svg += `<ellipse${i === now ? ' data-credit-anchor' : ''} cx="${x}" cy="${y}" rx="10" ry="7.5" transform="rotate(-20 ${x} ${y})" fill="${fill}" stroke="${colors ? MC.colorOf(n.m) : ink}" stroke-width="${open ? 3 : 1.5}"/>`;
         if(stem){
           const sx = up ? x + 9 : x - 9, sy = up ? y - 40 : y + 40;
           svg += `<line x1="${sx}" x2="${sx}" y1="${y}" y2="${sy}" stroke="${ink}" stroke-width="2"/>`;
@@ -578,7 +651,7 @@
           const x2 = x + slot, y2 = yOf(stepOf(nextIt.n.m)), ya = Math.max(y, y2) + 18;
           svg += `<path d="M${x + 4} ${y + 12} Q ${(x + x2) / 2} ${ya + 16} ${x2 - 4} ${y2 + 12}" fill="none" stroke="${ink}" stroke-width="2"/>`;
         }
-        svg += `<text x="${x}" y="${H - 18}" text-anchor="middle" font-size="24" font-weight="800" font-family="system-ui,sans-serif" fill="${colors ? MC.colorOf(n.m) : ink}">${esc(MC.label(n.m, 'solfege'))}</text>`;
+        svg += `<text x="${x}" y="${H - 18}" text-anchor="middle" font-size="24" font-weight="800" font-family="system-ui,sans-serif" fill="${ink}">${esc(MC.label(n.m, 'solfege'))}</text>`;
       });
       return svg + '</svg>';
     }
@@ -588,13 +661,80 @@
       const svg = box.querySelector('svg');
       if(!svg) return;
       // about five notes across, never taller than the box
-      const bh = box.clientHeight || 200, bw = box.clientWidth || 300;
+      const bh = box.clientHeight, bw = box.clientWidth;
+      if(!bh || !bw) return;
       const scale = Math.min(bh / +svg.dataset.h, bw / (5 * 92 + 60)), h = +svg.dataset.h * scale, w = +svg.dataset.w * scale;
-      if(w <= bw + 1){ svg.style.cssText = ''; return; }
       const prev = box._roll || 0, x = Math.max(0, Math.min(w - bw, +svg.dataset.x * scale - bw / 3));
-      svg.style.cssText = `position:absolute;left:0;top:${(bh - h) / 2}px;height:${h}px;width:${w}px;max-height:none;transform:translateX(${-prev}px)`;
-      requestAnimationFrame(() => { svg.style.transition = 'transform .35s ease'; svg.style.transform = `translateX(${-x}px)`; });
-      box._roll = x;
+      if(box._live && pianoTurn?.beat && w > bw){
+        svg.style.cssText = `position:absolute;left:0;top:${(bh - h) / 2}px;height:${h}px;width:${w}px;transform:translateX(${-prev}px)`;
+        kidRing(box); return;
+      }
+      box._live = false;
+      // Keep the last bars in place while the final note's reward is visible.
+      const offset = +svg.dataset.x ? x : Math.min(prev, Math.max(0, w - bw));
+      // A resize starts at the new offset. Only note advances slide the paper.
+      const from = box._sheetWidth === bw && box._sheetHeight === bh ? prev : offset;
+      box._sheetWidth = bw;
+      box._sheetHeight = bh;
+      svg.style.cssText = `position:absolute;left:${Math.max(0, (bw - w) / 2)}px;top:${(bh - h) / 2}px;height:${h}px;width:${w}px;transform:translateX(${-from}px)`;
+      box._roll = offset;
+      if(w > bw) kidRing(box); else box.querySelector('.sg-kidring')?.remove();
+      if(offset === from) return;
+      requestAnimationFrame(() => {
+        if(!svg.isConnected) return;
+        svg.getBoundingClientRect(); // Commit the starting offset before transitioning a freshly drawn SVG.
+        svg.style.transition = 'transform 220ms cubic-bezier(.23,1,.32,1)';
+        svg.style.transform = `translateX(${-offset}px)`;
+      });
+    }
+
+    // Taiko-style play: the notes travel left at the beat's pace to a fixed hit ring a third of the way in;
+    // she plays each one as it arrives. While the beat runs the beat clock moves the paper (rollAt); otherwise
+    // each new note slides in (rollSheet). The paper never runs more than half a beat past the note she's on.
+    function kidRing(box){
+      let ring = box.querySelector('.sg-kidring');
+      const svg = box.querySelector('svg');
+      if(!svg || !svg.style.width){ ring?.remove(); return null; }       // short songs fit whole: no rolling, no ring
+      if(!ring){ ring = document.createElement('div'); ring.className = 'sg-kidring'; ring.innerHTML = '<b class="combo"></b>'; }
+      box.appendChild(ring);
+      const scale = parseFloat(svg.style.height) / +svg.dataset.h, top = parseFloat(svg.style.top) || 0;
+      const d = 74 * scale;                                              // around the staff and a ledger line each side
+      ring.style.cssText = `left:${box.clientWidth / 3 - d / 2}px;top:${top + 84 * scale - d / 2}px;width:${d}px;height:${d}px`;
+      ring.querySelector('.combo').textContent = pianoTurn?.combo >= 3 ? pianoTurn.combo : '';
+      return ring;
+    }
+    function rollAt(box, beat){
+      const svg = box.querySelector('svg');
+      if(!svg || !svg.style.width) return;
+      const tx = JSON.parse(svg.dataset.tx || '[]');
+      if(tx.length < 2) return;
+      let x = tx[tx.length - 1][1];
+      if(beat <= tx[0][0]) x = tx[0][1] - (tx[0][0] - beat) * (tx[1][1] - tx[0][1]) / Math.max(.25, tx[1][0] - tx[0][0]);
+      else for(let k = 0; k + 1 < tx.length; k++) if(beat < tx[k + 1][0]){
+        x = tx[k][1] + (beat - tx[k][0]) / Math.max(.01, tx[k + 1][0] - tx[k][0]) * (tx[k + 1][1] - tx[k][1]); break;
+      }
+      const scale = parseFloat(svg.style.height) / +svg.dataset.h, bw = box.clientWidth, w = parseFloat(svg.style.width);
+      const off = Math.max(-bw / 3, Math.min(w - bw / 3, x * scale - bw / 3));
+      svg.style.transition = 'none';
+      svg.style.transform = `translateX(${-off}px)`;
+      box._roll = off; box._live = true;
+    }
+
+    function kidCredit(timing){
+      const anchor = pianoPane.querySelector('.sg-kidring') || pianoPane.querySelector('[data-credit-anchor]');
+      if(!anchor) return;
+      const layer = pianoPane.querySelector('.sg-kidcredits');
+      const stage = layer.getBoundingClientRect(), note = anchor.getBoundingClientRect();
+      if(!stage.width) return;
+      const pop = document.createElement('span');
+      pop.className = timing === 'ok' ? 'sg-credit' : 'sg-credit soft';
+      const combo = pianoTurn?.combo || 0;
+      pop.textContent = timing === 'ok' ? (combo >= 3 ? `Great! ×${combo}` : 'Great! ★') : 'OK';
+      pop.style.left = Math.max(32, Math.min(stage.width - 32, note.left + note.width / 2 - stage.left)) + 'px';
+      pop.style.top = Math.max(34, note.top - stage.top) + 'px';
+      if(layer.childElementCount >= 4) layer.firstElementChild.remove();
+      layer.appendChild(pop);
+      pop.addEventListener('animationend', () => pop.remove(), { once: true });
     }
 
     // ── Her beat: a count-in, then a steady light (and click) to play against ──
@@ -626,6 +766,8 @@
         if(lit !== lastLit){ dots.forEach((dot, i) => dot.toggleAttribute('data-on', i === lit)); lastLit = lit; }
         const txt = at < 0 && at >= -lead ? String(lead + whole + 1) : lead && at >= 0 && at < .9 ? 'Go!' : '';
         if(num.textContent !== txt){ num.textContent = txt; if(txt === 'Go!') say('Go'); }
+        const sheetBox = pianoPane.querySelector('.sg-kidsheet'), cur = turn.notes[turn.guiding ? turn.guideIndex : turn.index];
+        if(sheetBox && cur) rollAt(sheetBox, Math.min(origin + at, cur.t + .5));
         turn.beatFrame = requestAnimationFrame(draw);
       };
       draw();
@@ -635,6 +777,7 @@
       cancelAnimationFrame(turn.beatFrame);
       try{ turn.beat.bus.disconnect(); }catch(e){}
       turn.beat = null;
+      const sb = pianoPane?.querySelector('.sg-kidsheet'); if(sb) sb._live = false;
       pianoPane?.querySelectorAll('.sg-kidbeat i[data-on]').forEach(x => x.removeAttribute('data-on'));
       const num = pianoPane?.querySelector('.sg-kidbeat .n'); if(num) num.textContent = '';
     }
@@ -676,21 +819,24 @@
     // The per-note detail (beat, hold, loud / soft) and the goal chips are the parent view: hold 👪.
     const PARENT_KEY = MC.ns('pitchTrainer_parentView');
     const parentView = () => { try{ return localStorage.getItem(PARENT_KEY) === '1'; }catch(e){ return false; } };
+    const KID_GOAL = .7;
+    const kidScore = turn => turn.notes.length ? (turn.results || []).reduce((a, x) => a + (x?.score || 0), 0) / turn.notes.length : 0;
     function drawKidChild(turn, nowIndex){
       const box = pianoPane.querySelector('.sg-kidnow');
       if(!box) return;
       const r = turn.results || [], colors = !!d.kidKeys?.().colors, n = turn.notes[nowIndex];
       const on = n && !turn.guiding && (turn.clock || r.length || turn.heard?.sing);
-      const pips = turn.notes.length > 12
-        ? `<b class="bar"><i style="width:${Math.round(100 * r.length / turn.notes.length)}%"></i></b>`
-        : turn.notes.map((_, i) => `<i${r[i] ? (r[i].tries ? ' data-found' : ' data-got') : i === nowIndex && on ? ' data-now' : ''}></i>`).join('');
-      box.innerHTML = (n ? `<span class="big${on ? ' on' : ''}" style="--c:${colors ? MC.colorOf(n.m) : '#e8e2cf'}">${esc(MC.label(n.m, 'solfege'))}</span>`
-        : r.length === turn.notes.length && r.length ? '<span class="big done">✓</span>' : '') + `<span class="pips" aria-hidden="true">${pips}</span>`;
+      // Taiko-style gauge: fills with Greats (1) and OKs (½) over the whole song; past the goal it turns gold
+      const sc = kidScore(turn), pips = `<b class="gauge${sc >= KID_GOAL ? ' pass' : ''}" role="img" aria-label="Score ${Math.round(sc * 100)}%">
+        <i style="width:${Math.round(sc * 100)}%"></i><em style="left:${KID_GOAL * 100}%"></em></b>`;
+      box.innerHTML = n ? `<span class="big${on ? ' on' : ''}" style="--c:${colors ? MC.colorOf(n.m) : '#f7dda9'}">${esc(MC.label(n.m, 'solfege'))}</span>
+        <span class="pips" aria-hidden="true">${pips}</span>` : '';
     }
     function drawKidFeedback(turn, finished, nowIndex){
       const list = pianoPane.querySelector('.sg-kidfb');
       if(!list) return;
       pianoPane.toggleAttribute('data-parent', parentView());
+      pianoPane.toggleAttribute('data-complete', finished);
       drawKidChild(turn, nowIndex);
       const r = turn.results || [], colors = !!d.kidKeys?.().colors, goals = readGoals();
       const chips = pianoPane.querySelector('.sg-kidgoals');
@@ -711,16 +857,21 @@
         const ask = !res && asks ? ` <span class="ask" title="Play it like this">${asks}</span>` : '';
         return `<li${state}><i style="--c:${colors ? MC.colorOf(n.m) : '#e8e2cf'}">${name}</i><span>${note}${time}${touch}${vol}${ask}</span></li>`;
       }).join('');
-      const old = pianoPane.querySelector('.sg-kidsum');
-      old?.remove();
+      const starsEl = pianoPane.querySelector('.sg-kidsum .stars');
+      const detail = pianoPane.querySelector('.sg-kidparent-panel .detail');
+      starsEl.hidden = true;
+      detail.innerHTML = '';
       if(r.length === turn.notes.length && turn.notes.length){
         const right = r.filter(x => !x.tries).length, timed = r.filter(x => x.timing), onTime = timed.filter(x => x.timing === 'ok').length;
         const meets = (x, n) => { const t = wantTouch(n, goals), v = wantVol(n, goals), l = kidLoud(x.vel);
           return (!t || x.hold == null || x.hold === 'between' || x.hold === t) && (!v || l == null || l === 'middle' || l === v); };
-        const stars = r.filter((x, i) => !x.tries && (!x.timing || x.timing === 'ok') && meets(x, turn.notes[i])).length;
+        const clean = r.filter((x, i) => !x.tries && (!x.timing || x.timing === 'ok') && meets(x, turn.notes[i])).length / r.length;
+        const sc = kidScore(turn), stars = 1 + Number(sc >= KID_GOAL) + Number(sc >= .9 && clean >= .5);
         const volNote = turn.notes.some(n => wantVol(n, goals)) && r.every(x => x.vel == null) ? '<br><small>Loud / soft needs a piano keyboard (MIDI)</small>' : '';
-        list.insertAdjacentHTML('afterend', `<div class="sg-kidsum"><span class="stars" role="img" aria-label="${stars} of ${r.length} stars">${'⭐'.repeat(stars)}${'☆'.repeat(r.length - stars)}</span>
-          <span class="detail">Right first time ${right}/${r.length}${timed.length ? ` · On the beat ${onTime}/${timed.length}` : ''}${volNote}</span>${finished ? '<span class="detail"><br>Song complete!</span>' : ''}</div>`);
+        starsEl.hidden = false;
+        starsEl.setAttribute('aria-label', kidCopy().stars(stars));
+        starsEl.innerHTML = '<span>★</span>'.repeat(stars) + '<span class="empty">☆</span>'.repeat(3 - stars);
+        detail.innerHTML = `Right first time ${right}/${r.length}${timed.length ? ` · On the beat ${onTime}/${timed.length}` : ''}${volNote}${finished ? '<br>Song complete!' : ''}`;
       }
     }
 
@@ -747,6 +898,11 @@
       host.classList.add('sg-piano-mode');
       host.querySelector('#sgBack').setAttribute('aria-label', 'Back to song');
       d.onPianoPractice?.(true);
+      const sheet = pianoPane.querySelector('.sg-kidsheet');
+      if(sheet && typeof ResizeObserver === 'function'){
+        kidSheetObserver = new ResizeObserver(() => rollSheet(sheet));
+        kidSheetObserver.observe(sheet);
+      }
       closeOptions();
       setBtns();
       focusPianoTarget();
@@ -762,7 +918,10 @@
       const notes = turn.parts[part] || [];
       const [low, high] = kid() ? [48, 72] : d.getLevel().range;     // her keyboard is C3–C5
       turn.part = part;
-      turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null;
+      turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null; turn.combo = 0;
+      const sheet = pianoPane.querySelector('.sg-kidsheet');
+      if(sheet) sheet._roll = 0;
+      pianoPane.querySelector('.sg-kidcredits')?.replaceChildren();
       stopKidBeat(turn);
       turn.blocked = !notes.length || notes.some(n => n.m < low || n.m > high);
       turn.notes = turn.blocked ? [] : notes;
@@ -799,6 +958,11 @@
         // a whole song: after a slip (a search for the key, or far off the beat) the beat picks up again from this note,
         // so one slip doesn't put every later note off the beat
         const res = turn.results[turn.index], c2 = turn.clock;
+        // Great = right first time and on the beat (or untimed); OK = right but early / late, or found after a search
+        const great = !res.tries && (res.timing === 'ok' || res.timing == null);
+        turn.combo = great ? (turn.combo || 0) + 1 : 0;
+        res.score = great ? 1 : res.timing === 'off' && res.tries ? 0 : .5;
+        if(kid() && res.score) kidCredit(great ? 'ok' : res.timing || 'late');
         if(kid() && turn.index > 0 && c2 && (res.tries || res.timing === 'off' || res.timing === null))
           startKidBeat(turn, { clicks: true, spb: c2.spb, t0: now - (turn.notes[turn.index].t - turn.notes[0].t) * c2.spb });
         turn.tries = 0;
@@ -836,7 +1000,7 @@
     }
 
     function finishGuide(turn, sing){
-      turn.guiding = false; turn.guideTag = null; turn.guideMedia = false; turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null;
+      turn.guiding = false; turn.guideTag = null; turn.guideMedia = false; turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null; turn.combo = 0;
       stopKidBeat(turn);
       drawPianoTurn();
       turn.heard = turn.heard || {};
@@ -992,20 +1156,61 @@
       }));
     }
 
-    // ── Kid home: this week's song, big, and the songs she has finished ──
-    function kidDots(t, n){ return MC.skyline(t.notes).slice(0, n).map(x => `<i style="background:${MC.colorOf(x.m)}"></i>`).join(''); }
+    // Familiar subjects get picture covers. The opening phrase makes a cover for any imported song.
+    const coverPictures = [
+      [/cuckoo|clock/i, '🕰️'], [/carpet/i, '🪄'], [/bubble/i, '🫧'], [/bug/i, '🐞'],
+      [/frog/i, '🐸'], [/elephant/i, '🐘'], [/hot cross/i, '🥐'], [/king/i, '👑'],
+      [/shoemaker/i, '👞'], [/panda/i, '🐼'], [/tomorrow/i, '🌙'], [/tug of war/i, '🪢'],
+      [/trot/i, '🐴'], [/spring/i, '🌷'], [/woodpecker/i, '🐦'], [/copying/i, '🦜'],
+    ];
+    const coverColors = ['#c7e8d5', '#f5c6b3', '#d9cef4', '#bcdff2', '#f8dfa9'];
+    function kidCover(t){
+      const picture = coverPictures.find(([pattern]) => pattern.test(t.title))?.[1] || t.icon;
+      const hue = Array.from(t.title).reduce((sum, ch) => sum + ch.codePointAt(0), 0) % coverColors.length;
+      const notes = MC.skyline(t.notes).slice(0, 4);
+      const low = Math.min(...notes.map(n => n.m)), span = Math.max(5, ...notes.map(n => n.m - low));
+      return `<span class="sg-cover" style="--cover:${coverColors[hue]}" aria-hidden="true">${picture
+        ? `<span class="ic">${esc(picture)}</span>`
+        : `<span class="melody">${notes.map((n, i) => `<i style="--x:${i * 26}%;--y:${12 + (n.m - low) / span * 68}%;--pitch:${MC.colorOf(n.m)}"></i>`).join('')}</span>`}</span>`;
+    }
+    function kidFolder(t){
+      if(t.exercise || t.source === 'musicxml' || /\bbook\b/i.test(t.title)) return 'book';
+      return t.tag === 'class' || recId(t) ? 'class' : 'own';
+    }
     let testShelf = null;                  // tools/test-pack.py: every pack song on her home, for testing
+    let kidShelfFolder = '';
     function kidHome(exercises){
       const week = shelfTakes.get(readWeek()) || exercises[0];
       const learned = testShelf ? testShelf.filter(id => id !== week.id && shelfTakes.has(id)).map(id => shelfTakes.get(id)).sort((a, b) => a.title.localeCompare(b.title))
         : readLearned().filter(id => id !== week.id && shelfTakes.has(id)).slice(0, 6).map(id => shelfTakes.get(id));
+      const copy = kidCopy(), groups = { class: [], book: [], own: [] };
+      learned.forEach(t => groups[kidFolder(t)].push(t));
+      const folders = Object.keys(groups).filter(key => groups[key].length);
+      if(!folders.includes(kidShelfFolder)) kidShelfFolder = folders[0];
+      const icons = { class: '🎒', book: '📖', own: '♫' };
       host.innerHTML = `<div class="sg-kidhome">
-        <button type="button" class="sg-week" data-id="${esc(week.id)}" aria-label="Play ${esc(week.title)}">
-          <span class="ic" aria-hidden="true">${esc(week.icon || '🎵')}</span><span class="dots" aria-hidden="true">${kidDots(week, 8)}</span>
-          <span class="go" aria-hidden="true">▶</span><span class="nm">${esc(week.title)}</span></button>
-        ${learned.length ? `<div class="sg-learned">${learned.map(t => `<button type="button" class="sg-tile" data-id="${esc(t.id)}" aria-label="${esc(t.title)}">
-          <span class="ic" aria-hidden="true">${esc(t.icon || '🎵')}</span><span class="dots" aria-hidden="true">${kidDots(t, 4)}</span>${testShelf ? `<span class="nm">${esc(t.title)}</span>` : ''}</button>`).join('')}</div>` : ''}
+        <section class="sg-feature" aria-labelledby="sgWeekHeading">
+          <h2 id="sgWeekHeading">${copy.week}</h2>
+          <button type="button" class="sg-week" data-id="${esc(week.id)}">
+            ${kidCover(week)}<span class="nm">${esc(week.title)}</span><span class="go" aria-hidden="true"></span>
+          </button>
+        </section>
+        ${folders.length ? `<div class="sg-kidfolders" role="group" aria-label="${copy.library}">${folders.map(key =>
+          `<button type="button" data-folder="${key}" aria-pressed="${key === kidShelfFolder}" aria-controls="sgKidLibrary"><span aria-hidden="true">${icons[key]}</span>${copy[key]}</button>`).join('')}</div>
+        <section class="sg-kidlibrary" id="sgKidLibrary" aria-label="${copy[kidShelfFolder]}">${folders.map(key =>
+          `<div class="sg-learned" data-collection="${key}"${key === kidShelfFolder ? '' : ' hidden'}>${groups[key].map(t =>
+            `<button type="button" class="sg-tile" data-id="${esc(t.id)}">${kidCover(t)}<span class="nm">${esc(t.title)}</span><span class="go" aria-hidden="true"></span></button>`).join('')}</div>`).join('')}</section>` : ''}
       </div>`;
+      const library = host.querySelector('.sg-kidlibrary');
+      const tabs = host.querySelectorAll('[data-folder]');
+      const collections = host.querySelectorAll('[data-collection]');
+      tabs.forEach(b => b.onclick = () => {
+        kidShelfFolder = b.dataset.folder;
+        tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab === b)));
+        collections.forEach(list => { list.hidden = list.dataset.collection !== kidShelfFolder; });
+        library.setAttribute('aria-label', copy[kidShelfFolder]);
+        library.scrollTop = 0;
+      });
       host.querySelectorAll('[data-id]').forEach(b => b.onclick = () => open(shelfTakes.get(b.dataset.id)));
     }
 
@@ -1042,13 +1247,14 @@
           <span class="t"><span class="sg-song-icon" aria-hidden="true">${esc(t.icon || '🎵')} </span>${esc(t.title)}</span>
           <button class="sg-btn sg-gear" id="sgGear" aria-expanded="false" aria-controls="sgOptions">Options</button>
           ${kid() ? `<div class="sg-kidbtns" role="group" aria-label="Hear, sing, play">
+            <div class="sg-kidtools">
             <button type="button" data-piano-action="hear" aria-label="Hear" title="Hear">👂</button>
             <button type="button" data-piano-action="sing" aria-label="Sing" title="Sing">🎤</button>
-            <button type="button" data-piano-action="play" aria-label="Play" title="Play">🎹</button>
-            <span class="sep" aria-hidden="true"></span>
+            <button type="button" data-piano-action="play" aria-label="Play" title="Play">🎹</button></div>
+            <div class="sg-kidtools">
             <button type="button" data-keys="names" aria-label="Note names on the keys" title="Note names on the keys">Do</button>
             <button type="button" data-keys="colors" aria-label="Colours on the keys" title="Colours on the keys">🎨</button>
-            <button type="button" data-keys="light" aria-label="Light up the next key" title="Light up the next key">💡</button></div>` : ''}
+            <button type="button" data-keys="light" aria-label="Light up the next key" title="Light up the next key">💡</button></div></div>` : ''}
           </div>
         <details class="sg-grown" id="sgOptions"><summary>Options</summary>
           <div class="sg-kid" role="group" aria-label="Song modes">
@@ -1104,17 +1310,19 @@
         <div id="sgMedia" class="sg-media"></div>
         <div class="sg-cue" aria-live="polite"><b id="sgCueTxt"></b><span class="sg-timing-slot"><span class="sg-timing" id="sgTiming"></span><span id="sgCountIn" class="sg-timing"></span></span><span class="pips" role="progressbar" aria-label="Song progress">${'<i></i>'.repeat(8)}</span></div>
         <section class="sg-piano-practice" aria-label="Play on my piano">
-          ${kid() ? `<div class="sg-kidstage"><div class="sg-kidbeat" aria-hidden="true"></div><div class="sg-kidsheet" role="img" aria-label="Music sheet"></div></div><div class="sg-kidside">` : `<div class="sg-piano-bar"><span class="sg-part-name"></span><div class="sg-piano-actions">
+          ${kid() ? `<div class="sg-kidstage"><div class="sg-kidbeat" aria-hidden="true"></div><div class="sg-kidsheet" role="img" aria-label="Music sheet"></div><div class="sg-kidcredits" aria-hidden="true"></div></div><div class="sg-kidside"><div class="sg-kidcoach">` : `<div class="sg-piano-bar"><span class="sg-part-name"></span><div class="sg-piano-actions">
             <button class="sg-btn" data-piano-action="hear">Hear part</button>
           </div></div>`}
           <div class="sg-piano-message" role="status"></div>
-          ${kid() ? `<button type="button" class="sg-kidparent" aria-label="Grown-ups: press and hold for details" title="Hold for details">👪</button>
-          <div class="sg-kidnow" aria-hidden="true"></div>
+          ${kid() ? `<div class="sg-kidnow" aria-hidden="true"></div>
+          <div class="sg-kidsum"><span class="stars" role="img" hidden></span></div></div>
+          <button type="button" class="sg-kidparent" aria-label="Grown-ups: press and hold for details" title="Hold for details">👪</button>
+          <div class="sg-kidparent-panel">
           <div class="sg-kidgoals" role="group" aria-label="Play it">
             <button type="button" data-goal="vol" data-val="loud" title="Loud" aria-label="Play loud">🐘</button><button type="button" data-goal="vol" data-val="soft" title="Soft" aria-label="Play soft">🐭</button>
             <span class="sep" aria-hidden="true"></span>
             <button type="button" data-goal="touch" data-val="smooth" title="Smooth" aria-label="Play smooth">🫧</button><button type="button" data-goal="touch" data-val="sticky" title="Sticky" aria-label="Play sticky (short)">🐸</button></div>
-          <ol class="sg-kidfb" aria-label="How it went"></ol>` : ''}
+          <div class="sg-kidsum detail"></div><ol class="sg-kidfb" aria-label="How it went"></ol></div>` : ''}
           <div class="sg-piano-count" role="progressbar" aria-label="Part progress" aria-valuemin="0"></div>
           <div class="sg-piano-targets" role="group" aria-label="Piano notes" tabindex="-1">
             <div class="sg-piano-cards" aria-live="polite"></div>
