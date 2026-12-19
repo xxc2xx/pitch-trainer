@@ -186,6 +186,7 @@
   .sg-kidsheet,.sg-kidcredits{position:relative;overflow:hidden;min-width:0;min-height:0;}
   .sg-kidsheet svg{width:100%;height:100%;display:block;}
   .sg-kidcredits{position:absolute;inset:0;z-index:1;pointer-events:none;}
+  .sg-kidbeat i[data-idle]{background:#f3dca0;border-color:#e3bd62;transform:scale(1.12);}
   .sg-kidring{position:absolute;border-radius:50%;border:4px solid #f2b84b;box-shadow:0 0 0 4px rgba(242,184,75,.22),inset 0 0 0 3px rgba(255,255,255,.6);pointer-events:none;z-index:1;}
   .sg-kidring .combo{position:absolute;left:50%;top:-1.6em;transform:translateX(-50%);font:900 1rem/1 system-ui,sans-serif;color:#b06a00;}
   .sg-kidnow .gauge{position:relative;display:block;width:clamp(110px,22vw,200px);height:14px;border-radius:7px;background:#3d3260;border:2px solid var(--line-strong);overflow:visible;}
@@ -546,6 +547,7 @@
         ? pianoNote(note.m, turn.guiding ? 'Hear' : 'Play')
         : '<strong>' + title + '</strong>';
       drawPianoInput();
+      if(kid()) idleBeat(turn);
       const sheet = pianoPane.querySelector('.sg-kidsheet');
       const beatRow = pianoPane.querySelector('.sg-kidbeat');
       if(beatRow && !beatRow.children.length) beatRow.innerHTML = '<span class="n"></span>' + '<i></i>'.repeat(Math.max(2, Math.round(take ? bpbOf(take) : 4)));
@@ -690,7 +692,7 @@
 
     // Taiko-style play: the notes travel left at the beat's pace to a fixed hit ring a third of the way in;
     // she plays each one as it arrives. While the beat runs the beat clock moves the paper (rollAt); otherwise
-    // each new note slides in (rollSheet). The paper never runs more than half a beat past the note she's on.
+    // each new note slides in (rollSheet). The note she's on stops at the ring until she plays it.
     function kidRing(box){
       let ring = box.querySelector('.sg-kidring');
       const svg = box.querySelector('svg');
@@ -767,10 +769,28 @@
         const txt = at < 0 && at >= -lead ? String(lead + whole + 1) : lead && at >= 0 && at < .9 ? 'Go!' : '';
         if(num.textContent !== txt){ num.textContent = txt; if(txt === 'Go!') say('Go'); }
         const sheetBox = pianoPane.querySelector('.sg-kidsheet'), cur = turn.notes[turn.guiding ? turn.guideIndex : turn.index];
-        if(sheetBox && cur) rollAt(sheetBox, Math.min(origin + at, cur.t + .5));
+        // the note she's on never travels past the ring: if she's behind, the paper waits there for her
+        // (running on put the NEXT note in the ring, she played that one and was told "Higher" — 20 Dec)
+        if(sheetBox && cur) rollAt(sheetBox, Math.min(origin + at, cur.t));
         turn.beatFrame = requestAnimationFrame(draw);
       };
       draw();
+    }
+    // before she starts: the beat lights pulse softly at the song's speed (no clicks), so the beat is there to feel
+    function idleBeat(turn){
+      if(!kid() || turn.idleFrame || turn.beat || turn.guiding) return;
+      const el = pianoPane?.querySelector('.sg-kidbeat');
+      if(!el) return;
+      const spb = 60 / bpm * 1000, t0 = performance.now();
+      let last = -2;
+      const tick = () => {
+        const dots = [...el.querySelectorAll('i')];
+        if(pianoTurn !== turn || turn.beat || turn.guiding || !dots.length){ dots.forEach(x => x.removeAttribute('data-idle')); turn.idleFrame = 0; return; }
+        const b = (performance.now() - t0) / spb, whole = Math.floor(b), lit = b - whole < .3 ? whole % dots.length : -1;
+        if(lit !== last){ dots.forEach((x, i) => x.toggleAttribute('data-idle', i === lit)); last = lit; }
+        turn.idleFrame = requestAnimationFrame(tick);
+      };
+      turn.idleFrame = requestAnimationFrame(tick);
     }
     function stopKidBeat(turn){
       if(!turn?.beat) return;
