@@ -295,3 +295,18 @@ writes song.json files under ~/nueava-data (never in git); AirDrop the video +
 its song.json to the iPad and pick both together in Add a song. A song.json
 whose score alignment was rejected (`score.accepted === false`) is saved as
 `rough` so the parent sees the "add the sheet" note.
+
+Song page (19 Dec): keyboard C3–C5, C4 centred (`kidPiano()` in
+`pianoCfg`); names / colours on the keys off by default, Do and 🎨 toggles
+(`pitchTrainer_kidKeys`). Left = the part on a treble staff (SVG,
+`kidSheet`) with a beat-light row; right = per-note results. 🎹 Play counts
+in one bar (clicks + lights) and the beat keeps going: each note is judged
+against its own beat (±¼ beat = on the beat, >¾ = missed), not against her
+previous note. High/low: a wrong key says higher ⬆ / lower ⬇. Smooth / sticky
+= hold time vs the note's length (key-up via `songs.onKeyUp`); loud / soft =
+MIDI velocity only (screen keys can't tell). 🐘🐭🫧🐸 goal chips
+(`pitchTrainer_kidGoals`) turn those into graded targets.
+
+Several video + song.json pairs can be picked at once in Add a song; they
+pair by title (`titleKey` strips the NP###_ENG_ prefix). Her test pack:
+~/nueava-data/yamaha/ipad-pack (7 accepted songs inside C4–C5).

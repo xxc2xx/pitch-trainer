@@ -1542,6 +1542,7 @@
     if(isDadInput()){ Sound.noteOffAs('parent',m); return; }
     ensureKbCtx();
     if(currentInstrument!=='drum') Sound.noteOff(m);
+    if(currentMode==='songs') songs.onKeyUp?.(m);
     if(pianoRec) for(let i=pianoRec.length-1;i>=0;i--)
       if(pianoRec[i].m===m&&pianoRec[i].off==null){ pianoRec[i].off=performance.now(); break; }
   }
