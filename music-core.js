@@ -1,4 +1,4 @@
-/* @shared music-core 1.3.0 */
+/* @shared music-core 1.4.0 */
 /* music-core.js — shared foundation for pitch-trainer, beat-hive and music-garden.
    VERSION (semver) is the contract consumers pin in vendor.lock.json:
    major = removed/renamed export or changed return shape, minor = additive,
@@ -21,7 +21,7 @@
 */
 (function(root){
   'use strict';
-  const VERSION = '1.3.0';
+  const VERSION = '1.4.0';
 
   // ── Environment namespace ─────────────────────────────────────────────
   // Live, staging and local dev share ONE origin (xxc2xx.github.io /
@@ -130,7 +130,8 @@
       bpm: o.bpm || 90,
       timeSig: o.timeSig || [4,4],
       key: o.key || 'C',
-      notes: (o.notes || []).map(n => ({ m:n.m, t:n.t, d:n.d, v:n.v == null ? 0.8 : n.v }))
+      // dyn / art: the sheet's dynamic (pp…ff) and staccato / legato, when the song came with them
+      notes: (o.notes || []).map(n => ({ m:n.m, t:n.t, d:n.d, v:n.v == null ? 0.8 : n.v, ...(n.dyn ? { dyn:n.dyn } : {}), ...(n.art ? { art:n.art } : {}) }))
                             .sort((a,b) => a.t - b.t || a.m - b.m),
       audioId: o.audioId || null,
       // Song fields (all optional — a plain Take is still a valid Song)
@@ -174,7 +175,8 @@
     if(bt.length < 4) throw new Error('Analysis found too few beats');
     const probe = { bpm: res.bpm, sync: { beatTimes: bt } };
     const toB = sec => secToBeat(probe, sec);
-    let notes = (res.melody || []).map(n => ({ m: n.m, t: toB(n.on), d: Math.max(0.1, toB(n.off) - toB(n.on)), v: n.v == null ? 0.8 : Math.min(1, n.v) }));
+    let notes = (res.melody || []).map(n => ({ m: n.m, t: toB(n.on), d: Math.max(0.1, toB(n.off) - toB(n.on)), v: n.v == null ? 0.8 : Math.min(1, n.v),
+                                                ...(n.dyn ? { dyn: n.dyn } : {}), ...(n.art ? { art: n.art } : {}) }));
     notes = quantize(notes, grid || 0.25);
     const seen = new Map();                      // quantize can stack two notes on one onset
     notes.forEach(n => { const k = n.t; if(!seen.has(k) || seen.get(k).m < n.m) seen.set(k, n); });

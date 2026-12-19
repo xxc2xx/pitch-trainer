@@ -310,3 +310,9 @@ MIDI velocity only (screen keys can't tell). 🐘🐭🫧🐸 goal chips
 Several video + song.json pairs can be picked at once in Add a song; they
 pair by title (`titleKey` strips the NP###_ENG_ prefix). Her test pack:
 ~/nueava-data/yamaha/ipad-pack (7 accepted songs inside C4–C5).
+Sheet marks: song notes may carry `dyn` (pp…ff) and `art` (staccato / legato)
+from nueava-listen score mode (music-core 1.4.0 keeps them through
+makeTake / songFromAnalysis). Her page draws them on the staff and grades
+each note against its own mark (soft ≤ mp, loud ≥ f; staccato → sticky,
+legato → smooth), falling back to the goal chips. Existing class songs were
+tagged with nueava-listen `eval/add_marks.py`.
