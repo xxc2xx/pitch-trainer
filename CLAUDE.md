@@ -335,3 +335,8 @@ for Go!", then "Go!"), beat runs 4 grace beats then untimed; first run
 spotlights 👂 → 🎤 → 🎹 with spoken cues (speechSynthesis); rests drawn and
 bars from beat positions; guide plays staccato short and dynamics at level;
 one big primary action at the end; phone hides the scenery on her page.
+Child / parent view (19 Dec, Codex + parent agreed): her side shows one big
+note to find, a pip per note (gold = found after a retry), stars and one big
+next step. Hold 👪 (1.5 s) for the parent view: per-note beat / hold / loud-
+soft detail, the summary line and the 🐘🐭🫧🐸 goal chips
+(`pitchTrainer_parentView`).
