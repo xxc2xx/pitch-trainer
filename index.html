@@ -270,16 +270,6 @@
       [data-arcade] #songsBelow :is(.sg-piano-entry,.sg-stop){width:100%;}
     }
     /* her pages: the pixel font draws "fi" as one glyph ("Listen first" read "Listen Arst") */
-    @media(max-width:620px),(max-height:500px){
-      /* her song page on a phone (either way up): the keys come first, the scenery goes */
-      body.kid:has(#songsView.sg-piano-mode) :is(#sunsetBanner,#sunsetFooter,#headerRow){display:none !important;}
-    }
-    @media(max-width:620px){
-      body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:min(40svh,64vw,340px);}   /* keys about piano-shaped: no taller than ~5× their width */
-    }
-    @media(max-height:500px) and (orientation:landscape){
-      body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:clamp(100px,40svh,170px);}
-    }
     @media(max-width:620px){
       [data-arcade] #sunsetBanner{
         aspect-ratio:852 / 268;background-image:url(assets/sunset-stage-phone.webp);
@@ -483,6 +473,57 @@
     #kidGear{display:none;position:fixed;top:8px;right:8px;z-index:50;width:44px;height:44px;border-radius:50%;opacity:.55;}
     body.kid #kidGear{display:block;}
     body:not(.kid) #kidBack{display:inline-flex;}
+    /* The shelf can scroll inside its pane. The score desk and piano share the viewport. */
+    html:has(body.kid.mode-songs){overflow:hidden;background:#241c38;}
+    body.kid.mode-songs{
+      --stage:#241c38;--page:#241c38;--surface:#33294e;--line-strong:#81739c;
+      --text:#fff8e8;--text-2:#dfd3f4;--now:#bcebdc;--gold:#f8d67e;
+      --pv2-white:#fff4d9;--pv2-black:#2c2347;
+      height:100dvh;min-height:0;overflow:hidden;gap:8px;padding-bottom:max(10px,env(safe-area-inset-bottom));
+      justify-content:flex-start;background:#241c38;
+    }
+    body.kid.mode-songs #headerRow{min-height:44px;border:0;padding:4px 50px 4px 0;flex:none;}
+    body.kid.mode-songs #kidGear{background:#33294e;color:#f2e7ff;border:1px solid #81739c;min-height:44px;padding:0;opacity:1;}
+    body.kid.mode-songs #sunsetBanner{max-height:136px;}
+    body.kid.mode-songs:has(#songsView.sg-kid-on){gap:0;padding-bottom:max(8px,env(safe-area-inset-bottom));}
+    body.kid.mode-songs:has(#songsView.sg-kid-on) :is(#songsView.sg-open,#pianoArea){
+      width:100%;max-width:none;background:none;padding-inline:0;border:0;box-shadow:none;
+    }
+    body.kid.mode-songs #songsView.sg-kid-on .sg-top{
+      display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;
+      border:0;padding:6px 0;min-height:54px;
+    }
+    body.kid.mode-songs #songsView.sg-kid-on .sg-top .t{
+      display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+      font:700 clamp(1.25rem,4vw,2.2rem)/1.08 Pixelify,system-ui,sans-serif;text-align:left;padding:1px 0;
+    }
+    body.kid.mode-songs #songsView.sg-kid-on #sgBack{
+      display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #81739c;
+      border-radius:12px;background:#33294e;color:#fff8e8;box-shadow:none;
+    }
+    body.kid.mode-songs:has(#songsView.sg-kid-on) #pianoArea{flex:none;container:kid-keyboard / inline-size;}
+    body.kid.mode-songs:has(#songsView.sg-kid-on) #pianoArea #pianoHost.kid-piano{
+      --pv2-h:clamp(120px,24svh,214px);
+      padding:4px 0 0;border-top:2px solid #8c749e;
+    }
+    #pianoHost.kid-piano .pv2-w{border-right:2px solid #302749;box-shadow:inset 0 -4px #d6c8a5;}
+    body.kid.mode-songs:has(#songsView.sg-kid-on) #sunsetFooter{margin-top:4px;}
+    @container kid-keyboard (width < 560px){
+      /* Eight white keys: each gets a height 3.75 times its width. */
+      body.kid.mode-songs:has(#songsView.sg-kid-on) #pianoArea #pianoHost.kid-piano{--pv2-h:46.875cqw;}
+    }
+    @media(max-width:650px),(max-height:500px){
+      body.kid.mode-songs:has(#songsView.sg-kid-on) :is(#sunsetBanner,#sunsetFooter){display:none !important;}
+      body.kid.mode-songs #songsView.sg-kid-on .sg-top{padding-right:52px;}
+    }
+    @media(max-width:650px){
+      body.kid.mode-songs #songsView.sg-kid-on .sg-top{padding-right:0;}
+      body.kid.mode-songs #songsView.sg-kid-on .sg-top .t{padding-right:51px;}
+    }
+    @media(max-height:500px) and (orientation:landscape){
+      body.kid.mode-songs #sunsetBanner{display:none !important;}
+      body.kid.mode-songs:has(#songsView.sg-kid-on) #pianoArea #pianoHost.kid-piano{--pv2-h:clamp(85px,28svh,130px);}
+    }
     /* Avatar onboarding gate */
     #avatarGate{
       position:fixed;inset:0;z-index:9999;background:var(--page);
