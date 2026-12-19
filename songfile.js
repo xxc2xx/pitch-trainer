@@ -89,6 +89,7 @@
   }
 
   // ── MusicXML (partwise, uncompressed) ─────────────────────────────────
+  const DYNAMICS = new Set(['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'sf', 'sfz', 'fp']);
   const STEP = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
   function parseMusicXML(input, meta){
     let doc = input;
@@ -115,9 +116,9 @@
     // note, often the lowest.
     const parts = [];
     kids(score, 'part').forEach(part => {
-      let div = 1, pos = 0, bpm = null, timeSig = null, fifths = null;
-      const staves = {};                                   // staff no → { notes, clef, voice }
-      const staff = n => staves[n] || (staves[n] = { notes: [], clef: null, voice: null });
+      let div = 1, pos = 0, bpm = null, timeSig = null, fifths = null, dyn = null;
+      const staves = {};                                   // staff no → { notes, clef, voice, slur }
+      const staff = n => staves[n] || (staves[n] = { notes: [], clef: null, voice: null, slur: 0 });
       let lastStart = 0;
       kids(part, 'measure').forEach(meas => {
         Array.from(meas.childNodes).forEach(el => {
@@ -128,6 +129,10 @@
             const ky = kid(el, 'key'); if(ky && fifths == null) fifths = +txt(ky, 'fifths');
             kids(el, 'clef').forEach(c => { const s = staff(c.getAttribute('number') || '1'); if(!s.clef) s.clef = txt(c, 'sign'); });
           } else if(el.nodeName === 'direction' || el.nodeName === 'sound'){
+            // a dynamic (pp…ff) lasts until the next one; kept on each note as `dyn`
+            const dy = el.nodeName === 'direction' && all(el, 'dynamics')[0];
+            const dv = dy && Array.from(dy.childNodes).find(c => c.nodeType === 1);
+            if(dv && DYNAMICS.has(dv.nodeName)) dyn = dv.nodeName;
             const snd = el.nodeName === 'sound' ? el : all(el, 'sound')[0];
             if(snd && snd.getAttribute('tempo') && !bpm) bpm = Math.round(+snd.getAttribute('tempo'));
           } else if(el.nodeName === 'backup'){ pos -= (+txt(el, 'duration') || 0) / div; }
@@ -141,12 +146,18 @@
             const s = staff(txt(el, 'staff') || '1'), voice = txt(el, 'voice') || '1';
             if(s.voice == null) s.voice = voice;
             if(voice !== s.voice || kid(el, 'rest')) return;
+            // staccato dot → art 'staccato'; a note under a slur (start … stop) → 'legato'
+            const slurs = all(el, 'slur').map(x => x.getAttribute('type'));
+            const starts = slurs.filter(x => x === 'start').length, stops = slurs.filter(x => x === 'stop').length;
+            const inSlur = s.slur > 0 || starts > 0;
+            s.slur = Math.max(0, s.slur + starts - stops);
+            const art = all(el, 'staccato').length || all(el, 'staccatissimo').length ? 'staccato' : inSlur ? 'legato' : null;
             const pt = kid(el, 'pitch'); if(!pt) return;
             const m = 12 * (+txt(pt, 'octave') + 1) + STEP[txt(pt, 'step')] + (+(txt(pt, 'alter') || 0));
             const ties = kids(el, 'tie').map(t => t.getAttribute('type'));
             const prev = s.notes.slice().reverse().find(n => n.m === m);
             if(ties.includes('stop') && prev && Math.abs(prev.t + prev.d - start) < 1e-6){ prev.d += dur; return; }
-            s.notes.push({ m, t: start, d: dur, v: 0.8 });
+            s.notes.push({ m, t: start, d: dur, v: 0.8, ...(dyn ? { dyn } : {}), ...(art ? { art } : {}) });
           }
         });
       });

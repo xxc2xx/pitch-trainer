@@ -66,7 +66,7 @@
         <button class="as-opt${canCapture ? '' : ' off'}" id="asTab"><span class="ic">🎬</span>Capture a Chrome tab
           <small>${canCapture ? 'record a video playing in another tab' : 'needs Chrome on a computer'}</small></button>
         <label class="as-opt"><span class="ic">📄</span>MIDI / MusicXML<small>exact notes — no guessing</small>
-          <input type="file" id="asSheetFile" accept=".mid,.midi,.musicxml,.xml,.mxl,audio/midi,audio/x-midi"></label>
+          <input type="file" id="asSheetFile" multiple accept=".mid,.midi,.musicxml,.xml,.mxl,audio/midi,audio/x-midi"></label>
         <span id="asPhotoSlot" style="display:contents"></span>
         <button class="as-opt" id="asSing"><span class="ic">🎤</span>Sing it<small>your voice → notes</small></button>
       </div>
@@ -195,17 +195,37 @@
     };
 
     // 📄 MIDI / MusicXML
+    const readSheet = async f => {
+      const song = /\.(mid|midi)$/i.test(f.name) || /midi/.test(f.type) ? SongFile.parseMidi(await f.arrayBuffer())
+        : SongFile.parseMusicXML(await SongFile.musicXMLText(await f.arrayBuffer()));
+      if(!song.title || /MIDI song|Sheet song/.test(song.title)) song.title = f.name.replace(/\.[^.]+$/, '');
+      return song;
+    };
     $('asSheetFile').onchange = async e => {
-      const f = e.target.files && e.target.files[0]; e.target.value = '';
-      if(!f || busy) return; busy = true;
-      work('Reading the sheet…', 0.5);
-      try{
-        let song;
-        if(/\.(mid|midi)$/i.test(f.name) || /midi/.test(f.type)) song = SongFile.parseMidi(await f.arrayBuffer());
-        else song = SongFile.parseMusicXML(await SongFile.musicXMLText(await f.arrayBuffer()));
-        if(!$('asTitle').value.trim() && (!song.title || /MIDI song|Sheet song/.test(song.title))) song.title = f.name.replace(/\.[^.]+$/, '');
-        await save(song, null);
-      }catch(err){ fail(err.message); }
+      const files = [...(e.target.files || [])]; e.target.value = '';
+      if(!files.length || busy) return; busy = true;
+      if(files.length === 1){
+        work('Reading the sheet…', 0.5);
+        try{ await save(await readSheet(files[0]), null); }catch(err){ fail(err.message); }
+        return;
+      }
+      // several pages at once (her book pages, read on the Mac): each one its own song, titled by its file name
+      const added = [], skipped = [];
+      for(let i = 0; i < files.length; i++){
+        if(closed) return;
+        work(`Adding ${i + 1} of ${files.length}: ${files[i].name}…`, i / files.length);
+        try{
+          const song = await readSheet(files[i]);
+          song.title = song.title.slice(0, 40);
+          if(song.notes.length < 2){ skipped.push(files[i].name); continue; }
+          if($('asClass').checked) song.tag = 'class';
+          await MC.store.saveTake(song); added.push(song);
+        }catch(err){ skipped.push(files[i].name + ' (' + err.message + ')'); }
+      }
+      busy = false;
+      work(`✓ Added ${added.length} song${added.length === 1 ? '' : 's'}` + (skipped.length ? ` · skipped: ${skipped.join(', ')}` : ''), 1);
+      $('asAct').innerHTML = added.length ? '<button class="as-btn go" id="asOpen">▶ Open the first</button>' : '';
+      if(added.length) $('asOpen').onclick = () => { close(); o.onSaved && o.onSaved(added[0]); };
     };
 
     // 📷 sheet music photo → OMR server → MusicXML (or tokens) → song.

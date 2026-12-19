@@ -646,6 +646,8 @@
         else pianoMessage('Try the highlighted note.', 'retry');
         return;
       }
+      // she started without 🎹 Play's count-in: her first note is beat one, and the beat carries on from there
+      if(kid() && turn.index === 0 && !turn.clock) startKidBeat(turn, { clicks: true, t0: d.audio().currentTime });
       if(turn.results){
         const prev = turn.results[turn.index - 1];
         // pressed the next key while still holding the last one = smooth

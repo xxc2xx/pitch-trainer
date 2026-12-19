@@ -316,3 +316,11 @@ makeTake / songFromAnalysis). Her page draws them on the staff and grades
 each note against its own mark (soft ≤ mp, loud ≥ f; staccato → sticky,
 legato → smooth), falling back to the goal chips. Existing class songs were
 tagged with nueava-listen `eval/add_marks.py`.
+
+Her book pages (nueava-scan Read notes): nueava-scan `eval/export_book.mjs`
+(branch feat/export-book) cleans each course page's last eval reading as the
+app does, checks it against the hand-checked key and writes only exact pages
+to ~/nueava-data/yamaha/book-pack ("Book 2-1 p18-19.musicxml"). Add a song's
+MIDI / MusicXML option takes several files at once; songfile.js keeps
+dynamics, staccato and slurs (→ note `dyn` / `art`). Her first right note
+starts the beat when she didn't tap 🎹 Play first.
