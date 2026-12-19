@@ -177,6 +177,36 @@
   .sg-piano-practice:not([data-parent]) .sg-kidsum{text-align:center;}
   .sg-piano-practice:not([data-parent]) .sg-kidside .sg-piano-message{text-align:center;font-size:1.4rem;}
   .sg-piano-practice:not([data-parent]) .sg-piano-result{justify-content:center;}
+  /* the pixel font draws "fi" as one glyph ("Listen first" read "Listen Arst"); themes set font with the shorthand */
+  #songsView.sg-kid-on, #songsView.sg-kid-on *, .sg-kidhome, .sg-kidhome *{font-variant-ligatures:none !important;font-feature-settings:"liga" 0,"clig" 0,"calt" 0,"dlig" 0 !important;}
+  /* iPhone upright: short sheet, the note circle beside the message, then the keys */
+  @media(max-width:640px){
+    .sg-kidstage{padding:4px;} .sg-kidbeat{min-height:24px;gap:10px;} .sg-kidbeat i{width:16px;height:16px;} .sg-kidbeat i:first-of-type{width:20px;height:20px;}
+    .sg-kidsheet{min-height:0;height:clamp(130px,22svh,200px);}
+    .sg-kidside{max-height:none;overflow:visible;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;}
+    .sg-kidside > *{grid-column:1 / -1;}
+    .sg-piano-practice:not([data-parent]) .sg-kidside .sg-kidnow{grid-column:1;grid-row:1 / span 2;padding:0;gap:6px;}
+    .sg-piano-practice:not([data-parent]) .sg-kidside .sg-piano-message{grid-column:2;grid-row:1;text-align:left;font-size:1.2rem;}
+    .sg-piano-practice:not([data-parent]) .sg-kidside .sg-kidsum{grid-column:2;grid-row:2;text-align:left;}
+    .sg-piano-practice:not([data-parent]) .sg-kidside .sg-piano-targets{grid-column:1 / -1;}
+    .sg-kidnow .big{min-width:84px;height:84px;font-size:2.4rem;} .sg-kidnow .big.done{min-width:64px;height:64px;font-size:2.4rem;}
+    .sg-kidnow .pips i{width:14px;height:14px;}
+    .sg-kidparent{width:40px;height:40px;}
+    #songsView.sg-kid-on .sg-piano-result button[data-primary]{min-width:120px;min-height:60px;font-size:1.25rem;}
+    .sg-kidbtns button{width:44px;height:44px;font-size:1.3rem;}
+  }
+  /* iPhone on its side: sheet and note side by side, all 15 keys below */
+  @media(max-height:500px) and (orientation:landscape){
+    body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice{grid-template-columns:minmax(0,1.5fr) minmax(200px,1fr);gap:8px;}
+    .sg-kidstage{padding:2px 6px;} .sg-kidbeat{min-height:20px;} .sg-kidbeat i{width:14px;height:14px;} .sg-kidbeat i:first-of-type{width:18px;height:18px;}
+    .sg-kidsheet{min-height:0;height:clamp(90px,30svh,140px);}
+    .sg-kidside{max-height:clamp(120px,40svh,170px);}
+    .sg-kidnow{padding:2px 0;gap:6px;} .sg-kidnow .big{min-width:76px;height:76px;font-size:2.2rem;} .sg-kidnow .big.done{min-width:56px;height:56px;font-size:2rem;}
+    .sg-kidside .sg-piano-message{font-size:1rem;min-height:1.2em;}
+    #songsView.sg-kid-on .sg-top{min-height:44px;padding-block:2px;padding-right:50px;}   /* room for the grown-ups ⚙︎ */
+    .sg-kidbtns button{width:40px;height:40px;font-size:1.2rem;}
+    #songsView.sg-kid-on .sg-piano-result button[data-primary]{min-width:110px;min-height:48px;font-size:1.1rem;}
+  }
   .sg-kidgoals button{width:48px;height:48px;border-radius:10px;border:2px solid var(--line-strong);background:var(--surface);font-size:1.3rem;cursor:pointer;opacity:.55;}
   .sg-kidgoals button[aria-pressed="true"]{opacity:1;border-color:var(--now);background:color-mix(in srgb,var(--now) 22%,var(--surface));}
   .sg-kidgoals .sep{width:1px;height:26px;background:var(--line-strong);}

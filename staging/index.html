@@ -270,9 +270,18 @@
       }
       [data-arcade] #songsBelow :is(.sg-piano-entry,.sg-stop){width:100%;}
     }
+    /* her pages: the pixel font draws "fi" as one glyph ("Listen first" read "Listen Arst") */
+    @media(max-width:620px),(max-height:500px){
+      /* her song page on a phone (either way up): the keys come first, the scenery goes */
+      body.kid:has(#songsView.sg-piano-mode) :is(#sunsetBanner,#sunsetFooter,#headerRow){display:none !important;}
+    }
     @media(max-width:620px){
-      /* her song page on a phone: the keys come first, the scenery goes */
-      body.kid:has(#songsView.sg-piano-mode) :is(#sunsetBanner,#sunsetFooter){display:none !important;}
+      body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:clamp(220px,40svh,360px);}
+    }
+    @media(max-height:500px) and (orientation:landscape){
+      body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:clamp(100px,40svh,170px);}
+    }
+    @media(max-width:620px){
       [data-arcade] #sunsetBanner{
         aspect-ratio:852 / 268;background-image:url(assets/sunset-stage-phone.webp);
       }
@@ -801,7 +810,7 @@
   </style>
 </head>
 <body data-tab="listen">
-<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#ff9800;color:#000;font:700 10px/1.6 sans-serif;padding:0 8px;border-radius:0 0 6px 6px;pointer-events:none">STAGING 31775b6</div>
+<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#ff9800;color:#000;font:700 10px/1.6 sans-serif;padding:0 8px;border-radius:0 0 6px 6px;pointer-events:none">STAGING 54131bc</div>
   <div id="avatarGate">
     <div class="gate-inner">
       <h2>Welcome! Set up your avatar</h2>
@@ -1078,19 +1087,19 @@
     <p class="hint" id="hint">Tap Start, then sing or play any note</p>
   </div>
 
-  <script src="music-core.js?v=31775b6"></script>
-  <script src="piano.js?v=31775b6"></script>
-  <script src="songs.js?v=31775b6"></script>
-  <script src="hear.js?v=31775b6"></script>
-  <script src="sound.js?v=31775b6"></script>
-  <script src="midi.js?v=31775b6"></script>
-  <script src="songfile.js?v=31775b6"></script>
-  <script src="addsong.js?v=31775b6"></script>
-  <script src="studio.js?v=31775b6"></script>
-  <script src="echo.js?v=31775b6"></script>
-  <script src="today.js?v=31775b6"></script>
-  <script src="notes.js?v=31775b6"></script>
-  <script src="progress.js?v=31775b6"></script>
+  <script src="music-core.js?v=54131bc"></script>
+  <script src="piano.js?v=54131bc"></script>
+  <script src="songs.js?v=54131bc"></script>
+  <script src="hear.js?v=54131bc"></script>
+  <script src="sound.js?v=54131bc"></script>
+  <script src="midi.js?v=54131bc"></script>
+  <script src="songfile.js?v=54131bc"></script>
+  <script src="addsong.js?v=54131bc"></script>
+  <script src="studio.js?v=54131bc"></script>
+  <script src="echo.js?v=54131bc"></script>
+  <script src="today.js?v=54131bc"></script>
+  <script src="notes.js?v=54131bc"></script>
+  <script src="progress.js?v=54131bc"></script>
   <script>
   // ── App configuration: external service settings live here, not inline ──
   // visionModel: the Claude model the browser's sheet-reading fallback uses
@@ -1401,8 +1410,10 @@
       pianoHost.classList.remove('centered-piano','sprout','two');
       pianoHost.classList.add('kid-piano');
       const {names,colors}=kidKeys;
-      return { range:[48,72], view:15, twoRow:false, blackKeyRatio:.62,
-        labels:names&&colors?'solfege':colors?'color':'none', colorAmt:colors?1:0, minimap:false, start:48,
+      // a phone held upright: one octave at a time from middle Do (keys a finger can hit), sliding to any note outside it
+      const narrow=(pianoHost.clientWidth||innerWidth)<560;
+      return { range:[48,72], view:narrow?8:15, twoRow:false, blackKeyRatio:.62,
+        labels:names&&colors?'solfege':colors?'color':'none', colorAmt:colors?1:0, minimap:false, start:narrow?60:48,
         levelClass:level.id, labelFn:names&&!colors?(m=>MC.isBlack(m)?'':MC.label(m,'solfege')):null };
     }
     pianoHost.classList.remove('kid-piano');
