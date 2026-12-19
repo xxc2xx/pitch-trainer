@@ -275,7 +275,7 @@
       body.kid:has(#songsView.sg-piano-mode) :is(#sunsetBanner,#sunsetFooter,#headerRow){display:none !important;}
     }
     @media(max-width:620px){
-      body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:clamp(220px,40svh,360px);}
+      body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:min(40svh,64vw,340px);}   /* keys about piano-shaped: no taller than ~5× their width */
     }
     @media(max-height:500px) and (orientation:landscape){
       body.kid.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoArea #pianoHost.kid-piano{--pv2-h:clamp(100px,40svh,170px);}

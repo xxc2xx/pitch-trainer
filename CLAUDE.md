@@ -358,3 +358,13 @@ short sheet, note circle beside the message, keys fill the rest. On its side
 (max-height 500): no scenery or app header, sheet + circle side by side, all
 15 keys below, title row leaves room for ⚙︎. Ligatures off on her pages (the
 pixel font drew "fi" as one glyph).
+Whole songs (19 Dec, parent's iPhone test): her page practises the whole
+song in one run (notes outside C3–C5 move by octaves into it); the sheet
+keeps ~5 notes across and rolls (`rollSheet`), a progress bar replaces the
+pips past 12 notes. After a slip (retries, or off / past the beat) the beat
+restarts from that note. 💡 toggle (`kidKeys.light`, default on) hides the
+lit next key; the keyboard still slides to the note. iPhone keys are capped
+at ~5× their width in height. Playwright's touch emulation (is_mobile +
+touchscreen.tap) stalls 10–40 s per tap on this page — also on the previous
+build — while desktop input and the parent's real iPhone don't: test with
+mouse input at phone size.

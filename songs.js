@@ -147,6 +147,8 @@
   .sg-kidbeat .n{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:800 clamp(4rem,12vw,8rem)/1 system-ui,sans-serif;color:#e08e00;opacity:.85;}
   .sg-kidbeat .n:empty{display:none;}
   .sg-kidsheet svg{width:100%;height:100%;max-height:330px;}
+  .sg-kidsheet{position:relative;overflow:hidden;}
+  @media(prefers-reduced-motion:reduce){.sg-kidsheet svg{transition:none !important;}}
   .sg-kidside{display:flex;flex-direction:column;gap:8px;min-width:0;}
   .sg-kidside .sg-piano-message{text-align:left;font-weight:800;font-size:1.15rem;min-height:1.4em;}
   .sg-kidfb{list-style:none;margin:0;padding:0;display:grid;gap:6px;}
@@ -172,6 +174,8 @@
   .sg-kidnow .pips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
   .sg-kidnow .pips i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-strong);}
   .sg-kidnow .pips i[data-now]{border-color:var(--now);}
+  .sg-kidnow .pips .bar{display:block;width:clamp(90px,20vw,180px);height:12px;border-radius:6px;border:2px solid var(--line-strong);overflow:hidden;}
+  .sg-kidnow .pips .bar i{display:block;height:100%;width:0;border:0;border-radius:0;background:var(--now);}
   .sg-kidnow .pips i[data-got]{background:var(--now);border-color:var(--now);}
   .sg-kidnow .pips i[data-found]{background:var(--gold,#ffd54f);border-color:var(--gold,#ffd54f);}
   .sg-piano-practice:not([data-parent]) .sg-kidsum{text-align:center;}
@@ -182,7 +186,7 @@
   /* iPhone upright: short sheet, the note circle beside the message, then the keys */
   @media(max-width:640px){
     .sg-kidstage{padding:4px;} .sg-kidbeat{min-height:24px;gap:10px;} .sg-kidbeat i{width:16px;height:16px;} .sg-kidbeat i:first-of-type{width:20px;height:20px;}
-    .sg-kidsheet{min-height:0;height:clamp(130px,22svh,200px);}
+    .sg-kidsheet{min-height:0;height:clamp(150px,calc(100svh - 640px),300px);}   /* takes what the keys leave */
     .sg-kidside{max-height:none;overflow:visible;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;}
     .sg-kidside > *{grid-column:1 / -1;}
     .sg-piano-practice:not([data-parent]) .sg-kidside .sg-kidnow{grid-column:1;grid-row:1 / span 2;padding:0;gap:6px;}
@@ -475,6 +479,7 @@
       if(beatRow && !beatRow.children.length) beatRow.innerHTML = '<span class="n"></span>' + '<i></i>'.repeat(Math.max(2, Math.round(take ? bpbOf(take) : 4)));
       if(sheet){
         sheet.innerHTML = kidSheet(turn.notes, note ? displayIndex : -1);
+        rollSheet(sheet);
         drawKidFeedback(turn, finished, displayIndex);
       }
       host.querySelectorAll('.sg-kidbtns [data-piano-action]').forEach(b => { b.disabled = turn.guiding || turn.blocked; });
@@ -507,8 +512,11 @@
       const entry = host.querySelector('#sgPianoMode');
       entry.hidden = false;
       entry.textContent = 'Use keyboard input';
-      if(d.setPianoTarget) d.setPianoTarget(note?.m ?? null);
-      else d.getKb()?.setTarget(note?.m ?? null);
+      // 💡 off: no lit key to follow (she reads the sheet); the keyboard still slides to where the note is
+      const lightOff = kid() && d.kidKeys?.().light === false;
+      if(d.setPianoTarget) d.setPianoTarget(lightOff ? null : note?.m ?? null);
+      else d.getKb()?.setTarget(lightOff ? null : note?.m ?? null);
+      if(lightOff && note) d.getKb()?.scrollTo?.(note.m);
     }
 
     // ── Her sheet: the part on a treble staff, big, one column per note ──
@@ -528,7 +536,8 @@
       const gap = 12, bottom = 132, x0 = 104, slot = 92, W = x0 + Math.max(items.length, 3) * slot + 14, H = 214;
       const yOf = st => bottom - (st - 30) * gap / 2;            // E4 (30) sits on the bottom line
       const ink = '#1c1b2e', line = (x1, x2, y1, y2, w = 1.6) => `<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="#2a2a3a" stroke-width="${w}"/>`;
-      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">`;
+      const nowK = items.findIndex(it => it.n && it.i === now);
+      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMid meet" data-w="${W}" data-h="${H}" data-x="${nowK < 0 ? 0 : x0 + slot * nowK + slot / 2}">`;
       for(let i = 0; i < 5; i++) svg += line(6, W - 6, bottom - i * gap, bottom - i * gap);
       svg += `<text x="8" y="${bottom + 10}" font-size="78" font-family="'Times New Roman',serif" fill="#2a2a3a">𝄞</text>`;
       svg += line(W - 6, W - 6, bottom - 4 * gap, bottom, 3);
@@ -574,6 +583,20 @@
       return svg + '</svg>';
     }
 
+    // a long song doesn't shrink to fit: the sheet keeps its size and rolls, the next note a third of the way in
+    function rollSheet(box){
+      const svg = box.querySelector('svg');
+      if(!svg) return;
+      // about five notes across, never taller than the box
+      const bh = box.clientHeight || 200, bw = box.clientWidth || 300;
+      const scale = Math.min(bh / +svg.dataset.h, bw / (5 * 92 + 60)), h = +svg.dataset.h * scale, w = +svg.dataset.w * scale;
+      if(w <= bw + 1){ svg.style.cssText = ''; return; }
+      const prev = box._roll || 0, x = Math.max(0, Math.min(w - bw, +svg.dataset.x * scale - bw / 3));
+      svg.style.cssText = `position:absolute;left:0;top:${(bh - h) / 2}px;height:${h}px;width:${w}px;max-height:none;transform:translateX(${-prev}px)`;
+      requestAnimationFrame(() => { svg.style.transition = 'transform .35s ease'; svg.style.transform = `translateX(${-x}px)`; });
+      box._roll = x;
+    }
+
     // ── Her beat: a count-in, then a steady light (and click) to play against ──
     // Each note is judged against where its beat fell, not against her own
     // previous note: early / on the beat / late. Windows are broad (±¼ beat
@@ -588,7 +611,7 @@
       if(t0 == null) t0 = ac.currentTime + .15 + lead * spb;          // audio time of the part's first note
       const span = Math.ceil(Math.max(...turn.notes.map(n => n.t - origin + n.d))) + 4;   // a few beats' grace after the last note
       const bus = ac.createGain(); bus.connect(ac.destination);
-      if(clicks) for(let i = -lead; i < span; i++) d.click?.(ac, t0 + i * spb, ((Math.round(origin) + i) % bpb + bpb) % bpb === 0, bus);
+      if(clicks) for(let i = -lead; i < span; i++) if(t0 + i * spb >= ac.currentTime - .02) d.click?.(ac, t0 + i * spb, ((Math.round(origin) + i) % bpb + bpb) % bpb === 0, bus);
       turn.clock = { t0, spb, origin, end: t0 + span * spb, lead };
       turn.beat = { bus };
       el.innerHTML = '<span class="n"></span>' + '<i></i>'.repeat(bpb);
@@ -658,7 +681,9 @@
       if(!box) return;
       const r = turn.results || [], colors = !!d.kidKeys?.().colors, n = turn.notes[nowIndex];
       const on = n && !turn.guiding && (turn.clock || r.length || turn.heard?.sing);
-      const pips = turn.notes.map((_, i) => `<i${r[i] ? (r[i].tries ? ' data-found' : ' data-got') : i === nowIndex && on ? ' data-now' : ''}></i>`).join('');
+      const pips = turn.notes.length > 12
+        ? `<b class="bar"><i style="width:${Math.round(100 * r.length / turn.notes.length)}%"></i></b>`
+        : turn.notes.map((_, i) => `<i${r[i] ? (r[i].tries ? ' data-found' : ' data-got') : i === nowIndex && on ? ' data-now' : ''}></i>`).join('');
       box.innerHTML = (n ? `<span class="big${on ? ' on' : ''}" style="--c:${colors ? MC.colorOf(n.m) : '#e8e2cf'}">${esc(MC.label(n.m, 'solfege'))}</span>`
         : r.length === turn.notes.length && r.length ? '<span class="big done">✓</span>' : '') + `<span class="pips" aria-hidden="true">${pips}</span>`;
     }
@@ -712,7 +737,9 @@
       const section = take.section;
       const melody = partOnly ? original.filter(n => n.t >= section.from - 1e-6 && n.t < section.to) : original;
       const parts = [];
-      for(let i = 0; i < melody.length; i += PART_NOTES) parts.push(melody.slice(i, i + PART_NOTES));
+      // her page: the whole song in one go (the sheet rolls along); a note outside her keys moves by octaves into C3–C5
+      if(kid()) parts.push(melody.map(n => { let m = n.m; while(m < 48) m += 12; while(m > 72) m -= 12; return m === n.m ? n : { ...n, m }; }));
+      else for(let i = 0; i < melody.length; i += PART_NOTES) parts.push(melody.slice(i, i + PART_NOTES));
       pianoTurn = { parts, part: 0, completed: new Set(), index: 0, guiding: false, input: null, inputVersion: 0, source: 'keys' };
       const select = host.querySelector('#sgPianoPart');
       select.innerHTML = parts.map((_, i) => `<option value="${i}">Part ${i + 1} of ${parts.length}</option>`).join('');
@@ -769,6 +796,11 @@
         if(prev && prev.hold == null) prev.hold = 'smooth';
         turn.results[turn.index] = { tries: turn.tries || 0, timing: judgeKidTiming(turn, turn.index),
           pressAt: d.audio().currentTime, vel: Number.isFinite(vel) ? vel : null };
+        // a whole song: after a slip (a search for the key, or far off the beat) the beat picks up again from this note,
+        // so one slip doesn't put every later note off the beat
+        const res = turn.results[turn.index], c2 = turn.clock;
+        if(kid() && turn.index > 0 && c2 && (res.tries || res.timing === 'off' || res.timing === null))
+          startKidBeat(turn, { clicks: true, spb: c2.spb, t0: now - (turn.notes[turn.index].t - turn.notes[0].t) * c2.spb });
         turn.tries = 0;
       }
       turn.index++;
@@ -1015,7 +1047,8 @@
             <button type="button" data-piano-action="play" aria-label="Play" title="Play">🎹</button>
             <span class="sep" aria-hidden="true"></span>
             <button type="button" data-keys="names" aria-label="Note names on the keys" title="Note names on the keys">Do</button>
-            <button type="button" data-keys="colors" aria-label="Colours on the keys" title="Colours on the keys">🎨</button></div>` : ''}
+            <button type="button" data-keys="colors" aria-label="Colours on the keys" title="Colours on the keys">🎨</button>
+            <button type="button" data-keys="light" aria-label="Light up the next key" title="Light up the next key">💡</button></div>` : ''}
           </div>
         <details class="sg-grown" id="sgOptions"><summary>Options</summary>
           <div class="sg-kid" role="group" aria-label="Song modes">
@@ -1134,7 +1167,7 @@
       const playBtn = host.querySelector('[data-piano-action="play"]');
       if(playBtn) playBtn.onclick = () => { if(pianoTurn && !pianoTurn.guiding && !pianoTurn.blocked){ usePianoPart(pianoTurn.part); spotlight(null); pianoMessage('Ready… play on Go!'); startKidBeat(pianoTurn, { countIn: true, clicks: true }); } };
       host.querySelectorAll('[data-keys]').forEach(b => {
-        const k = b.dataset.keys, on = () => !!d.kidKeys?.()[k];
+        const k = b.dataset.keys, on = () => k === 'light' ? d.kidKeys?.().light !== false : !!d.kidKeys?.()[k];
         b.setAttribute('aria-pressed', String(on()));
         b.onclick = () => { d.setKidKeys?.({ [k]: !on() }); b.setAttribute('aria-pressed', String(on())); if(pianoTurn) drawPianoTurn(); };
       });
