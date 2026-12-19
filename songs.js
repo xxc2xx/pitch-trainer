@@ -186,6 +186,13 @@
   .sg-kidsheet,.sg-kidcredits{position:relative;overflow:hidden;min-width:0;min-height:0;}
   .sg-kidsheet svg{width:100%;height:100%;display:block;}
   .sg-kidcredits{position:absolute;inset:0;z-index:1;pointer-events:none;}
+  .sg-kidring{position:absolute;border-radius:50%;border:4px solid #f2b84b;box-shadow:0 0 0 4px rgba(242,184,75,.22),inset 0 0 0 3px rgba(255,255,255,.6);pointer-events:none;z-index:1;}
+  .sg-kidring .combo{position:absolute;left:50%;top:-1.6em;transform:translateX(-50%);font:900 1rem/1 system-ui,sans-serif;color:#b06a00;}
+  .sg-kidnow .gauge{position:relative;display:block;width:clamp(110px,22vw,200px);height:14px;border-radius:7px;background:#3d3260;border:2px solid var(--line-strong);overflow:visible;}
+  .sg-kidnow .gauge i{display:block;height:100%;border-radius:5px;background:#9ad7c2;transition:width .25s ease;}
+  .sg-kidnow .gauge.pass i{background:#f6c64f;}
+  .sg-kidnow .gauge em{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:#f6c64f;border-radius:2px;}
+  @media(prefers-reduced-motion:reduce){.sg-kidnow .gauge i{transition:none;}}
   .sg-credit{position:absolute;display:block;padding:4px 8px;border-radius:14px;background:#ffcf65;color:#3b281f;
     font:800 1.08rem/1 system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 8px #69431e36;
     animation:sgCredit 290ms cubic-bezier(.23,1,.32,1) both;}
@@ -602,7 +609,8 @@
       const yOf = st => bottom - (st - 30) * gap / 2;            // E4 (30) sits on the bottom line
       const ink = '#1c1b2e', line = (x1, x2, y1, y2, w = 1.6) => `<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="#2a2a3a" stroke-width="${w}"/>`;
       const nowK = items.findIndex(it => it.n && it.i === now);
-      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMid meet" data-w="${W}" data-h="${H}" data-x="${nowK < 0 ? 0 : x0 + slot * nowK + slot / 2}">`;
+      const tx = items.map((it, k) => [+it.t.toFixed(3), x0 + slot * k + slot / 2]);
+      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMid meet" data-w="${W}" data-h="${H}" data-x="${nowK < 0 ? 0 : x0 + slot * nowK + slot / 2}" data-tx='${JSON.stringify(tx)}'>`;
       for(let i = 0; i < 5; i++) svg += line(6, W - 6, bottom - i * gap, bottom - i * gap);
       svg += `<text x="8" y="${bottom + 10}" font-size="78" font-family="'Times New Roman',serif" fill="#2a2a3a">𝄞</text>`;
       svg += line(W - 6, W - 6, bottom - 4 * gap, bottom, 3);
@@ -657,6 +665,11 @@
       if(!bh || !bw) return;
       const scale = Math.min(bh / +svg.dataset.h, bw / (5 * 92 + 60)), h = +svg.dataset.h * scale, w = +svg.dataset.w * scale;
       const prev = box._roll || 0, x = Math.max(0, Math.min(w - bw, +svg.dataset.x * scale - bw / 3));
+      if(box._live && pianoTurn?.beat && w > bw){
+        svg.style.cssText = `position:absolute;left:0;top:${(bh - h) / 2}px;height:${h}px;width:${w}px;transform:translateX(${-prev}px)`;
+        kidRing(box); return;
+      }
+      box._live = false;
       // Keep the last bars in place while the final note's reward is visible.
       const offset = +svg.dataset.x ? x : Math.min(prev, Math.max(0, w - bw));
       // A resize starts at the new offset. Only note advances slide the paper.
@@ -665,6 +678,7 @@
       box._sheetHeight = bh;
       svg.style.cssText = `position:absolute;left:${Math.max(0, (bw - w) / 2)}px;top:${(bh - h) / 2}px;height:${h}px;width:${w}px;transform:translateX(${-from}px)`;
       box._roll = offset;
+      if(w > bw) kidRing(box); else box.querySelector('.sg-kidring')?.remove();
       if(offset === from) return;
       requestAnimationFrame(() => {
         if(!svg.isConnected) return;
@@ -674,15 +688,48 @@
       });
     }
 
+    // Taiko-style play: the notes travel left at the beat's pace to a fixed hit ring a third of the way in;
+    // she plays each one as it arrives. While the beat runs the beat clock moves the paper (rollAt); otherwise
+    // each new note slides in (rollSheet). The paper never runs more than half a beat past the note she's on.
+    function kidRing(box){
+      let ring = box.querySelector('.sg-kidring');
+      const svg = box.querySelector('svg');
+      if(!svg || !svg.style.width){ ring?.remove(); return null; }       // short songs fit whole: no rolling, no ring
+      if(!ring){ ring = document.createElement('div'); ring.className = 'sg-kidring'; ring.innerHTML = '<b class="combo"></b>'; }
+      box.appendChild(ring);
+      const scale = parseFloat(svg.style.height) / +svg.dataset.h, top = parseFloat(svg.style.top) || 0;
+      const d = 74 * scale;                                              // around the staff and a ledger line each side
+      ring.style.cssText = `left:${box.clientWidth / 3 - d / 2}px;top:${top + 84 * scale - d / 2}px;width:${d}px;height:${d}px`;
+      ring.querySelector('.combo').textContent = pianoTurn?.combo >= 3 ? pianoTurn.combo : '';
+      return ring;
+    }
+    function rollAt(box, beat){
+      const svg = box.querySelector('svg');
+      if(!svg || !svg.style.width) return;
+      const tx = JSON.parse(svg.dataset.tx || '[]');
+      if(tx.length < 2) return;
+      let x = tx[tx.length - 1][1];
+      if(beat <= tx[0][0]) x = tx[0][1] - (tx[0][0] - beat) * (tx[1][1] - tx[0][1]) / Math.max(.25, tx[1][0] - tx[0][0]);
+      else for(let k = 0; k + 1 < tx.length; k++) if(beat < tx[k + 1][0]){
+        x = tx[k][1] + (beat - tx[k][0]) / Math.max(.01, tx[k + 1][0] - tx[k][0]) * (tx[k + 1][1] - tx[k][1]); break;
+      }
+      const scale = parseFloat(svg.style.height) / +svg.dataset.h, bw = box.clientWidth, w = parseFloat(svg.style.width);
+      const off = Math.max(-bw / 3, Math.min(w - bw / 3, x * scale - bw / 3));
+      svg.style.transition = 'none';
+      svg.style.transform = `translateX(${-off}px)`;
+      box._roll = off; box._live = true;
+    }
+
     function kidCredit(timing){
-      const anchor = pianoPane.querySelector('[data-credit-anchor]');
+      const anchor = pianoPane.querySelector('.sg-kidring') || pianoPane.querySelector('[data-credit-anchor]');
       if(!anchor) return;
       const layer = pianoPane.querySelector('.sg-kidcredits');
       const stage = layer.getBoundingClientRect(), note = anchor.getBoundingClientRect();
       if(!stage.width) return;
       const pop = document.createElement('span');
       pop.className = timing === 'ok' ? 'sg-credit' : 'sg-credit soft';
-      pop.textContent = timing === 'ok' ? '+1 ★' : '✦';
+      const combo = pianoTurn?.combo || 0;
+      pop.textContent = timing === 'ok' ? (combo >= 3 ? `Great! ×${combo}` : 'Great! ★') : 'OK';
       pop.style.left = Math.max(32, Math.min(stage.width - 32, note.left + note.width / 2 - stage.left)) + 'px';
       pop.style.top = Math.max(34, note.top - stage.top) + 'px';
       if(layer.childElementCount >= 4) layer.firstElementChild.remove();
@@ -719,6 +766,8 @@
         if(lit !== lastLit){ dots.forEach((dot, i) => dot.toggleAttribute('data-on', i === lit)); lastLit = lit; }
         const txt = at < 0 && at >= -lead ? String(lead + whole + 1) : lead && at >= 0 && at < .9 ? 'Go!' : '';
         if(num.textContent !== txt){ num.textContent = txt; if(txt === 'Go!') say('Go'); }
+        const sheetBox = pianoPane.querySelector('.sg-kidsheet'), cur = turn.notes[turn.guiding ? turn.guideIndex : turn.index];
+        if(sheetBox && cur) rollAt(sheetBox, Math.min(origin + at, cur.t + .5));
         turn.beatFrame = requestAnimationFrame(draw);
       };
       draw();
@@ -728,6 +777,7 @@
       cancelAnimationFrame(turn.beatFrame);
       try{ turn.beat.bus.disconnect(); }catch(e){}
       turn.beat = null;
+      const sb = pianoPane?.querySelector('.sg-kidsheet'); if(sb) sb._live = false;
       pianoPane?.querySelectorAll('.sg-kidbeat i[data-on]').forEach(x => x.removeAttribute('data-on'));
       const num = pianoPane?.querySelector('.sg-kidbeat .n'); if(num) num.textContent = '';
     }
@@ -769,14 +819,16 @@
     // The per-note detail (beat, hold, loud / soft) and the goal chips are the parent view: hold 👪.
     const PARENT_KEY = MC.ns('pitchTrainer_parentView');
     const parentView = () => { try{ return localStorage.getItem(PARENT_KEY) === '1'; }catch(e){ return false; } };
+    const KID_GOAL = .7;
+    const kidScore = turn => turn.notes.length ? (turn.results || []).reduce((a, x) => a + (x?.score || 0), 0) / turn.notes.length : 0;
     function drawKidChild(turn, nowIndex){
       const box = pianoPane.querySelector('.sg-kidnow');
       if(!box) return;
       const r = turn.results || [], colors = !!d.kidKeys?.().colors, n = turn.notes[nowIndex];
       const on = n && !turn.guiding && (turn.clock || r.length || turn.heard?.sing);
-      const pips = turn.notes.length > 12
-        ? `<b class="bar"><i style="width:${Math.round(100 * r.length / turn.notes.length)}%"></i></b>`
-        : turn.notes.map((_, i) => `<i${r[i] ? (r[i].tries ? ' data-found' : ' data-got') : i === nowIndex && on ? ' data-now' : ''}></i>`).join('');
+      // Taiko-style gauge: fills with Greats (1) and OKs (½) over the whole song; past the goal it turns gold
+      const sc = kidScore(turn), pips = `<b class="gauge${sc >= KID_GOAL ? ' pass' : ''}" role="img" aria-label="Score ${Math.round(sc * 100)}%">
+        <i style="width:${Math.round(sc * 100)}%"></i><em style="left:${KID_GOAL * 100}%"></em></b>`;
       box.innerHTML = n ? `<span class="big${on ? ' on' : ''}" style="--c:${colors ? MC.colorOf(n.m) : '#f7dda9'}">${esc(MC.label(n.m, 'solfege'))}</span>
         <span class="pips" aria-hidden="true">${pips}</span>` : '';
     }
@@ -814,7 +866,7 @@
         const meets = (x, n) => { const t = wantTouch(n, goals), v = wantVol(n, goals), l = kidLoud(x.vel);
           return (!t || x.hold == null || x.hold === 'between' || x.hold === t) && (!v || l == null || l === 'middle' || l === v); };
         const clean = r.filter((x, i) => !x.tries && (!x.timing || x.timing === 'ok') && meets(x, turn.notes[i])).length / r.length;
-        const stars = 1 + Number(clean >= .5) + Number(clean >= .85);
+        const sc = kidScore(turn), stars = 1 + Number(sc >= KID_GOAL) + Number(sc >= .9 && clean >= .5);
         const volNote = turn.notes.some(n => wantVol(n, goals)) && r.every(x => x.vel == null) ? '<br><small>Loud / soft needs a piano keyboard (MIDI)</small>' : '';
         starsEl.hidden = false;
         starsEl.setAttribute('aria-label', kidCopy().stars(stars));
@@ -866,7 +918,7 @@
       const notes = turn.parts[part] || [];
       const [low, high] = kid() ? [48, 72] : d.getLevel().range;     // her keyboard is C3–C5
       turn.part = part;
-      turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null;
+      turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null; turn.combo = 0;
       const sheet = pianoPane.querySelector('.sg-kidsheet');
       if(sheet) sheet._roll = 0;
       pianoPane.querySelector('.sg-kidcredits')?.replaceChildren();
@@ -906,7 +958,11 @@
         // a whole song: after a slip (a search for the key, or far off the beat) the beat picks up again from this note,
         // so one slip doesn't put every later note off the beat
         const res = turn.results[turn.index], c2 = turn.clock;
-        if(kid()) kidCredit(res.timing);
+        // Great = right first time and on the beat (or untimed); OK = right but early / late, or found after a search
+        const great = !res.tries && (res.timing === 'ok' || res.timing == null);
+        turn.combo = great ? (turn.combo || 0) + 1 : 0;
+        res.score = great ? 1 : res.timing === 'off' && res.tries ? 0 : .5;
+        if(kid() && res.score) kidCredit(great ? 'ok' : res.timing || 'late');
         if(kid() && turn.index > 0 && c2 && (res.tries || res.timing === 'off' || res.timing === null))
           startKidBeat(turn, { clicks: true, spb: c2.spb, t0: now - (turn.notes[turn.index].t - turn.notes[0].t) * c2.spb });
         turn.tries = 0;
@@ -944,7 +1000,7 @@
     }
 
     function finishGuide(turn, sing){
-      turn.guiding = false; turn.guideTag = null; turn.guideMedia = false; turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null;
+      turn.guiding = false; turn.guideTag = null; turn.guideMedia = false; turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null; turn.combo = 0;
       stopKidBeat(turn);
       drawPianoTurn();
       turn.heard = turn.heard || {};

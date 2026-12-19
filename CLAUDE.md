@@ -368,3 +368,13 @@ at ~5× their width in height. Playwright's touch emulation (is_mobile +
 touchscreen.tap) stalls 10–40 s per tap on this page — also on the previous
 build — while desktop input and the parent's real iPhone don't: test with
 mouse input at phone size.
+Redesign + Taiko-style play (20 Dec): Codex redesigned her pages on branch
+codex/kid-redesign (merged): home = this-week card + Class songs / My book
+switch + a list with a picture per song; calmer palette; iPhone keys ~3.75×
+their width; ≤ 3 stars at the end. Then, modelled on how 太鼓 plays (not its
+look): a gold hit ring a third of the way into the sheet; while the beat runs
+the beat clock moves the paper (`rollAt`, never more than ½ beat past her
+note) so each note arrives at the ring on its beat; "Great! ★" (right first
+time, on the beat) / "OK" pops at the ring (`kidCredit`), combo count from 3
+Greats; a score gauge (Great 1, OK ½) with a goal mark at 70 % (`KID_GOAL`);
+stars = 1 + (≥ goal) + (≥ 90 %).
