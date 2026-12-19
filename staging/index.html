@@ -300,6 +300,8 @@
       content:'C4';display:block;text-align:center;font:700 .65rem/1.15 system-ui,sans-serif;
     }
     #pianoHost.centered-piano{max-width:760px;margin-inline:auto;}
+    body.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoHost.kid-piano{--pv2-h:clamp(120px,24svh,220px);}
+    #pianoHost.kid-piano .pv2-b{height:60%;}
     #pianoHost.centered-piano .pv2-b{height:62%;}
     body.mode-songs[data-tab="songs"]:has(#songsView.sg-piano-mode) #pianoHost.centered-piano{
       --pv2-h:clamp(110px,20svh,180px);
@@ -797,7 +799,7 @@
   </style>
 </head>
 <body data-tab="listen">
-<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#ff9800;color:#000;font:700 10px/1.6 sans-serif;padding:0 8px;border-radius:0 0 6px 6px;pointer-events:none">STAGING 461df60</div>
+<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#ff9800;color:#000;font:700 10px/1.6 sans-serif;padding:0 8px;border-radius:0 0 6px 6px;pointer-events:none">STAGING 4840768</div>
   <div id="avatarGate">
     <div class="gate-inner">
       <h2>Welcome! Set up your avatar</h2>
@@ -1074,19 +1076,19 @@
     <p class="hint" id="hint">Tap Start, then sing or play any note</p>
   </div>
 
-  <script src="music-core.js?v=461df60"></script>
-  <script src="piano.js?v=461df60"></script>
-  <script src="songs.js?v=461df60"></script>
-  <script src="hear.js?v=461df60"></script>
-  <script src="sound.js?v=461df60"></script>
-  <script src="midi.js?v=461df60"></script>
-  <script src="songfile.js?v=461df60"></script>
-  <script src="addsong.js?v=461df60"></script>
-  <script src="studio.js?v=461df60"></script>
-  <script src="echo.js?v=461df60"></script>
-  <script src="today.js?v=461df60"></script>
-  <script src="notes.js?v=461df60"></script>
-  <script src="progress.js?v=461df60"></script>
+  <script src="music-core.js?v=4840768"></script>
+  <script src="piano.js?v=4840768"></script>
+  <script src="songs.js?v=4840768"></script>
+  <script src="hear.js?v=4840768"></script>
+  <script src="sound.js?v=4840768"></script>
+  <script src="midi.js?v=4840768"></script>
+  <script src="songfile.js?v=4840768"></script>
+  <script src="addsong.js?v=4840768"></script>
+  <script src="studio.js?v=4840768"></script>
+  <script src="echo.js?v=4840768"></script>
+  <script src="today.js?v=4840768"></script>
+  <script src="notes.js?v=4840768"></script>
+  <script src="progress.js?v=4840768"></script>
   <script>
   // ── App configuration: external service settings live here, not inline ──
   // visionModel: the Claude model the browser's sheet-reading fallback uses
@@ -1382,11 +1384,26 @@
   applyTheme(prefs.theme);
   let level=MC.getLevel(), labelOverride=null, twoRow=false, zoomView=null;
   let kb=null, pianoPractice=false;
-  const centeredPiano=()=>pianoPractice&&currentMode==='songs'&&level.id==='sprout';
+  const kidPiano=()=>pianoPractice&&currentMode==='songs'&&document.body.classList.contains('kid');
+  const centeredPiano=()=>pianoPractice&&currentMode==='songs'&&level.id==='sprout'&&!kidPiano();
+  // Her keys: names and colours start off, like a real piano; a grown-up or she can turn them on
+  const KIDKEYS_KEY=MC.ns('pitchTrainer_kidKeys');
+  let kidKeys={names:false,colors:false};
+  try{ Object.assign(kidKeys,JSON.parse(localStorage.getItem(KIDKEYS_KEY)||'{}')); }catch(e){}
   let keyGeo=null;                                   // Falling notes key geometry (see keyRects)
   let retargetSongs=null;                            // set once Songs exists: re-lights + scrolls to the current target
 
   function pianoCfg(){
+    // Her song page: two octaves C3–C5, middle C (Do) in the centre, nothing moves during a part
+    if(kidPiano()){
+      pianoHost.classList.remove('centered-piano','sprout','two');
+      pianoHost.classList.add('kid-piano');
+      const {names,colors}=kidKeys;
+      return { range:[48,72], view:15, twoRow:false, blackKeyRatio:.62,
+        labels:names&&colors?'solfege':colors?'color':'none', colorAmt:colors?1:0, minimap:false, start:48,
+        levelClass:level.id, labelFn:names&&!colors?(m=>MC.isBlack(m)?'':MC.label(m,'solfege')):null };
+    }
+    pianoHost.classList.remove('kid-piano');
     const isDrum=currentInstrument==='drum', listen=currentMode==='listen', centered=centeredPiano();
     // Listen, Dad's register in Together, or 🧠 Notes (octave cards need C3–C6)
     const wide=listen||(togetherWide&&currentMode==='songs')||currentMode==='notes';
@@ -1451,7 +1468,7 @@
         keyGeo=null;
         if(!v||!v.auto) rebuildKeyMap();
         // she slid or zoomed the Songs keyboard: remember it (the app scrolling to a note doesn't count)
-        if(lessonKb()&&!centeredPiano()&&!(v&&v.auto)){ prefs.kb.start=kb.start; savePrefs(); }
+        if(lessonKb()&&!centeredPiano()&&!kidPiano()&&!(v&&v.auto)){ prefs.kb.start=kb.start; savePrefs(); }
         drawRange();
       }});
       rebuildKeyMap();
@@ -1614,6 +1631,8 @@
     getLabels:()=>labelOverride||(isArcade()?'solfege':level.labels),
     shelfList:isArcade,
     kid:()=>document.body.classList.contains('kid'),
+    kidKeys:()=>({...kidKeys}),
+    setKidKeys:k=>{ Object.assign(kidKeys,k); try{ localStorage.setItem(KIDKEYS_KEY,JSON.stringify(kidKeys)); }catch(e){} updateKeyLabels(); },
     plainLabels:isArcade,
     audio:()=>ensureKbCtx(),
     playNote:(ac,m,when,dur,o)=>Sound.schedule(m,when,dur,o),
@@ -1637,7 +1656,7 @@
     },
     onPianoPractice:on=>{
       pianoPractice=on;
-      if(currentMode==='songs'&&level.id==='sprout') updateKeyLabels();
+      if(currentMode==='songs'&&(level.id==='sprout'||kidPiano()||pianoHost.classList.contains('kid-piano'))) updateKeyLabels();
     },
     onTogether:on=>{
       togetherWide=on; updateKeyLabels();
