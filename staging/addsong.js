@@ -322,5 +322,49 @@
     };
   }
 
-  window.AddSong = { open, canCapture };
+  // Testing on her iPad from the Mac (tools/test-pack.py, ?pack=1): every file in /_pack/ becomes a song once —
+  // song.json + its video paired by title, MusicXML pages on their own. Course material reaches the iPad
+  // over home Wi-Fi only, never the public site. → [take ids of every pack song] (new and already there).
+  const PACK_KEY = () => MC.ns('pitchTrainer_pack');
+  const packKey = n => n.replace(/\.[^.]+$/, '').replace(/\.song$/i, '').replace(/^NP\d+[A-Z]?_(ENG_)?/i, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  async function loadPack(base = '_pack/', onProgress = () => {}){
+    let done = {};
+    try{ done = JSON.parse(localStorage.getItem(PACK_KEY()) || '{}'); }catch(e){}
+    const have = new Set((await MC.store.listTakes()).map(t => t.id));
+    for(const k of Object.keys(done)) if(!have.has(done[k])) delete done[k];      // deleted on the iPad: bring it back
+    const files = await (await fetch(base + 'index.json', { cache: 'no-store' })).json();
+    const media = files.filter(f => /\.(mp4|mov|m4a|mp3)$/i.test(f)), jsons = files.filter(f => /\.json$/i.test(f));
+    const sheets = files.filter(f => /\.(musicxml|xml|mxl)$/i.test(f));
+    const todo = [...jsons, ...sheets].filter(f => !done[f]);
+    for(let i = 0; i < todo.length; i++){
+      const f = todo[i], get = name => fetch(base + encodeURIComponent(name), { cache: 'no-store' });
+      onProgress(i, todo.length, f);
+      try{
+        let song;
+        if(/\.json$/i.test(f)){
+          const v = media.find(m => packKey(m) === packKey(f));
+          if(!v) continue;
+          const res = await (await get(f)).json();
+          song = MC.songFromAnalysis(MC.makeTake({ title: f.replace(/\.song\.json$|\.json$/i, '').replace(/_s\b/g, '’s').slice(0, 40), source: 'video', notes: [] }), res);
+          if(res.melodyModel) song.notesFrom = res.melodyModel;
+          if(res.score && res.score.accepted === false) song.rough = true;
+          const blob = await (await get(v)).blob();
+          song.audioId = 'aud_' + song.id;
+          song.sync = { ...(song.sync || {}), audioId: song.audioId, kind: 'video' };
+          await MC.store.saveAudio(song.audioId, blob);
+        } else {
+          song = SongFile.parseMusicXML(await SongFile.musicXMLText(await (await get(f)).arrayBuffer()));
+          song.title = f.replace(/\.[^.]+$/, '').slice(0, 40);
+        }
+        song.tag = 'class';
+        await MC.store.saveTake(song);
+        done[f] = song.id;
+        try{ localStorage.setItem(PACK_KEY(), JSON.stringify(done)); }catch(e){}
+      }catch(e){ console.warn('pack: skipped', f, e); }
+    }
+    onProgress(todo.length, todo.length, '');
+    return Object.values(done);
+  }
+
+  window.AddSong = { open, canCapture, loadPack };
 })();

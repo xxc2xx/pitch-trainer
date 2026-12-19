@@ -271,6 +271,8 @@
       [data-arcade] #songsBelow :is(.sg-piano-entry,.sg-stop){width:100%;}
     }
     @media(max-width:620px){
+      /* her song page on a phone: the keys come first, the scenery goes */
+      body.kid:has(#songsView.sg-piano-mode) :is(#sunsetBanner,#sunsetFooter){display:none !important;}
       [data-arcade] #sunsetBanner{
         aspect-ratio:852 / 268;background-image:url(assets/sunset-stage-phone.webp);
       }
@@ -799,7 +801,7 @@
   </style>
 </head>
 <body data-tab="listen">
-<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#ff9800;color:#000;font:700 10px/1.6 sans-serif;padding:0 8px;border-radius:0 0 6px 6px;pointer-events:none">STAGING 8452888</div>
+<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#ff9800;color:#000;font:700 10px/1.6 sans-serif;padding:0 8px;border-radius:0 0 6px 6px;pointer-events:none">STAGING 2c8019a</div>
   <div id="avatarGate">
     <div class="gate-inner">
       <h2>Welcome! Set up your avatar</h2>
@@ -1076,19 +1078,19 @@
     <p class="hint" id="hint">Tap Start, then sing or play any note</p>
   </div>
 
-  <script src="music-core.js?v=8452888"></script>
-  <script src="piano.js?v=8452888"></script>
-  <script src="songs.js?v=8452888"></script>
-  <script src="hear.js?v=8452888"></script>
-  <script src="sound.js?v=8452888"></script>
-  <script src="midi.js?v=8452888"></script>
-  <script src="songfile.js?v=8452888"></script>
-  <script src="addsong.js?v=8452888"></script>
-  <script src="studio.js?v=8452888"></script>
-  <script src="echo.js?v=8452888"></script>
-  <script src="today.js?v=8452888"></script>
-  <script src="notes.js?v=8452888"></script>
-  <script src="progress.js?v=8452888"></script>
+  <script src="music-core.js?v=2c8019a"></script>
+  <script src="piano.js?v=2c8019a"></script>
+  <script src="songs.js?v=2c8019a"></script>
+  <script src="hear.js?v=2c8019a"></script>
+  <script src="sound.js?v=2c8019a"></script>
+  <script src="midi.js?v=2c8019a"></script>
+  <script src="songfile.js?v=2c8019a"></script>
+  <script src="addsong.js?v=2c8019a"></script>
+  <script src="studio.js?v=2c8019a"></script>
+  <script src="echo.js?v=2c8019a"></script>
+  <script src="today.js?v=2c8019a"></script>
+  <script src="notes.js?v=2c8019a"></script>
+  <script src="progress.js?v=2c8019a"></script>
   <script>
   // ── App configuration: external service settings live here, not inline ──
   // visionModel: the Claude model the browser's sheet-reading fallback uses
@@ -4824,6 +4826,13 @@ Output the token list now, nothing else:`
     });
   }
   kidMode();   // last: setMode needs every mode's state declared above
+  // ?pack=1 from the Mac's tools/test-pack.py (never on GitHub Pages): load every test song, then list them on her home
+  if(/[?&]pack=1\b/.test(location.search)&&!/github\.io$/.test(location.hostname)){
+    const hint=document.getElementById('hint');
+    AddSong.loadPack('_pack/',(i,n,f)=>{ if(n) console.log(`pack ${i}/${n} ${f}`); })
+      .then(ids=>{ songs.setTestShelf?.(ids); songs.shelf(); })
+      .catch(e=>console.warn('pack: not loaded',e));
+  }
   </script>
 </body>
 </html>

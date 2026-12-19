@@ -156,8 +156,8 @@
   .sg-kidfb li i{display:grid;place-items:center;min-width:46px;height:30px;padding:0 6px;border-radius:15px;background:var(--c);color:#111;font:800 .9rem/1 inherit;font-style:normal;}
   .sg-kidfb li .ok{color:var(--now);} .sg-kidfb li .meh{color:var(--gold);}
   .sg-kidgoals{display:flex;gap:6px;align-items:center;}
-  .sg-kidgoals button{width:44px;height:40px;border-radius:10px;border:2px solid var(--line-strong);background:var(--surface);font-size:1.3rem;cursor:pointer;opacity:.55;}
-  .sg-kidgoals button[aria-pressed="true"]{opacity:1;border-color:var(--now);}
+  .sg-kidgoals button{width:48px;height:48px;border-radius:10px;border:2px solid var(--line-strong);background:var(--surface);font-size:1.3rem;cursor:pointer;opacity:.55;}
+  .sg-kidgoals button[aria-pressed="true"]{opacity:1;border-color:var(--now);background:color-mix(in srgb,var(--now) 22%,var(--surface));}
   .sg-kidgoals .sep{width:1px;height:26px;background:var(--line-strong);}
   .sg-kidfb li > span{display:flex;flex-wrap:wrap;gap:2px 6px;}
   .sg-kidfb li .early{color:#8ab8ff;} .sg-kidfb li .ask{margin-left:auto;font-size:1.1rem;} .sg-kidfb li .late{color:#ffcf5a;}
@@ -175,7 +175,14 @@
   .sg-kidbtns button:disabled{opacity:.45;}
   .sg-kidbtns .sep{width:1px;height:30px;background:var(--line-strong);margin:0 2px;}
   .sg-kidbtns button[data-keys]{font-size:.8rem;font-weight:800;}
-  .sg-kidbtns button[data-keys][aria-pressed="false"]{opacity:.5;text-decoration:line-through;}
+  .sg-kidbtns button[data-keys][aria-pressed="false"]{opacity:.75;}
+  .sg-kidbtns button[data-keys][aria-pressed="true"]{border-color:var(--now);background:color-mix(in srgb,var(--now) 22%,var(--surface));}
+  .sg-kidbtns button[data-next]{border-color:var(--gold,#ffd54f);animation:sgNext 1.1s ease-in-out infinite;}
+  @keyframes sgNext{50%{transform:scale(1.12);box-shadow:0 0 0 6px color-mix(in srgb,var(--gold,#ffd54f) 35%,transparent);}}
+  @media(prefers-reduced-motion:reduce){.sg-kidbtns button[data-next]{animation:none;outline:3px solid var(--gold,#ffd54f);}}
+  #songsView.sg-kid-on .sg-piano-result button[data-primary]{min-width:150px;min-height:72px;font-size:1.45rem;border-color:var(--now);}
+  #songsView.sg-kid-on .sg-piano-result [data-piano-action="home"]{min-width:56px;min-height:56px;font-size:1.1rem;}
+  .sg-kidside{max-height:clamp(240px,46svh,400px);overflow:auto;}
   .sg-cue .pips{margin-left:auto;display:grid;grid-auto-flow:column;gap:3px;}
   .sg-cue .pips i{width:clamp(9px,2vw,15px);height:14px;border:1px solid var(--line-strong);border-radius:2px;}
   .sg-cue .pips i[data-lit]{background:var(--now);border-color:var(--now);}
@@ -434,7 +441,13 @@
       const advance = pianoPane.querySelector('[data-piano-action="next"]');
       replay.hidden = !complete || turn.guiding;
       const home = pianoPane.querySelector('[data-piano-action="home"]');
-      if(home){ replay.textContent = '↺ Again'; advance.textContent = 'Next ▶'; home.hidden = !finished; }
+      if(home){
+        replay.textContent = '↺ Again'; advance.textContent = 'Next ▶'; home.hidden = !finished;
+        // one big next step: Next between parts, Again at the end; Home stays small
+        replay.toggleAttribute('data-primary', finished); advance.toggleAttribute('data-primary', !finished);
+        if(complete && !turn.guiding && !turn.cheered){ turn.cheered = true; say(finished ? 'Well done! Play it again?' : 'Well done! Next part'); }
+        if(!complete) turn.cheered = false;
+      }
       advance.hidden = !!note || turn.guiding || turn.part + 1 >= turn.parts.length;
       target.querySelector('.sg-piano-result').hidden = replay.hidden && advance.hidden && (!home || home.hidden);
       const mic = host.querySelector('#sgPianoMic');
@@ -450,38 +463,58 @@
     const LETTER = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];         // semitone → C D E F G A B (sharps)
     const stepOf = m => (Math.floor(m / 12) - 1) * 7 + LETTER[m % 12];   // C4 = 28
     function kidSheet(notes, now){
-      const colors = !!d.kidKeys?.().colors, bpb = take ? bpbOf(take) : 4;
-      const gap = 12, bottom = 132, x0 = 104, slot = 92, W = x0 + Math.max(notes.length, 3) * slot + 14, H = 214;
+      const colors = !!d.kidKeys?.().colors, bpb = take ? bpbOf(take) : 4, E = 1e-6;
+      // the part as the sheet shows it: notes plus the rests between them (and to the end of the last bar),
+      // so a wait the beat expects is visible too
+      const items = [];
+      notes.forEach((n, i) => {
+        items.push({ n, i, t: n.t });
+        const end = n.t + (n.d || 1), next = notes[i + 1];
+        const until = next ? next.t : Math.ceil((end - E) / bpb) * bpb;
+        if(until - end >= .5 - E) items.push({ rest: until - end, t: end });
+      });
+      const gap = 12, bottom = 132, x0 = 104, slot = 92, W = x0 + Math.max(items.length, 3) * slot + 14, H = 214;
       const yOf = st => bottom - (st - 30) * gap / 2;            // E4 (30) sits on the bottom line
+      const ink = '#1c1b2e', line = (x1, x2, y1, y2, w = 1.6) => `<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="#2a2a3a" stroke-width="${w}"/>`;
       let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">`;
-      for(let i = 0; i < 5; i++) svg += `<line x1="6" x2="${W - 6}" y1="${bottom - i * gap}" y2="${bottom - i * gap}" stroke="#2a2a3a" stroke-width="1.6"/>`;
+      for(let i = 0; i < 5; i++) svg += line(6, W - 6, bottom - i * gap, bottom - i * gap);
       svg += `<text x="8" y="${bottom + 10}" font-size="78" font-family="'Times New Roman',serif" fill="#2a2a3a">𝄞</text>`;
-      svg += `<line x1="${W - 6}" x2="${W - 6}" y1="${bottom - 4 * gap}" y2="${bottom}" stroke="#2a2a3a" stroke-width="3"/>`;
+      svg += line(W - 6, W - 6, bottom - 4 * gap, bottom, 3);
       const sig = take?.timeSig || [4, 4];
       svg += `<text x="76" y="${bottom - 2 * gap - 2}" text-anchor="middle" font-size="30" font-weight="900" font-family="'Times New Roman',serif" fill="#2a2a3a">${sig[0]}</text>
         <text x="76" y="${bottom - 2}" text-anchor="middle" font-size="30" font-weight="900" font-family="'Times New Roman',serif" fill="#2a2a3a">${sig[1]}</text>`;
-      const origin = notes[0]?.t || 0;
-      notes.forEach((n, i) => {
-        const x = x0 + slot * i + slot / 2, st = stepOf(n.m), y = yOf(st), ink = '#1c1b2e';
-        if(i > 0 && Math.floor((n.t - origin + 1e-6) / bpb) !== Math.floor((notes[i - 1].t - origin + 1e-6) / bpb))
-          svg += `<line x1="${x - slot / 2}" x2="${x - slot / 2}" y1="${bottom - 4 * gap}" y2="${bottom}" stroke="#2a2a3a" stroke-width="1.6"/>`;
+      items.forEach((it, k) => {
+        const x = x0 + slot * k + slot / 2;
+        // a bar line where the bar changes (bars counted from the song's first beat)
+        if(k > 0 && Math.floor((it.t + E) / bpb) !== Math.floor((items[k - 1].t + E) / bpb)) svg += line(x - slot / 2, x - slot / 2, bottom - 4 * gap, bottom);
+        if(it.rest){
+          const r = it.rest, mid = yOf(34);
+          if(r >= 4 - E) svg += `<rect x="${x - 10}" y="${yOf(38)}" width="20" height="7" fill="${ink}"/>`;
+          else if(r >= 2 - E) svg += `<rect x="${x - 10}" y="${mid - 7}" width="20" height="7" fill="${ink}"/>`;
+          else if(r >= 1 - E) svg += `<path d="M${x - 4} ${mid - 22} l 9 11 l -8 8 l 9 11 q -12 -5 -8 9" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linejoin="round"/>`;
+          else svg += `<circle cx="${x - 4}" cy="${mid - 8}" r="4" fill="${ink}"/><path d="M${x - 1} ${mid - 6} l 7 -4 l -8 24" fill="none" stroke="${ink}" stroke-width="2.4"/>`;
+          if(Math.abs(r - 3) < E || Math.abs(r - 1.5) < E) svg += `<circle cx="${x + 16}" cy="${mid - 4}" r="2.6" fill="${ink}"/>`;
+          return;
+        }
+        const n = it.n, i = it.i, st = stepOf(n.m), y = yOf(st);
         if(i === now) svg += `<rect x="${x - slot / 2 + 6}" y="8" width="${slot - 12}" height="${H - 16}" rx="12" fill="#7ec8ff" opacity=".35"/>`;
-        for(let l = 28; l >= st; l -= 2) if(l < 30) svg += `<line x1="${x - 17}" x2="${x + 17}" y1="${yOf(l)}" y2="${yOf(l)}" stroke="#2a2a3a" stroke-width="1.6"/>`;
-        for(let l = 40; l <= st; l += 2) svg += `<line x1="${x - 17}" x2="${x + 17}" y1="${yOf(l)}" y2="${yOf(l)}" stroke="#2a2a3a" stroke-width="1.6"/>`;
-        const dur = n.d || 1, open = dur >= 2 - 1e-6, stem = dur < 4 - 1e-6, up = st < 34;
+        for(let l = 28; l >= st; l -= 2) if(l < 30) svg += line(x - 17, x + 17, yOf(l), yOf(l));
+        for(let l = 40; l <= st; l += 2) svg += line(x - 17, x + 17, yOf(l), yOf(l));
+        const dur = n.d || 1, open = dur >= 2 - E, stem = dur < 4 - E, up = st < 34;
         const fill = open ? '#fbf6e6' : colors ? MC.colorOf(n.m) : ink;
         if(MC.isBlack(n.m)) svg += `<text x="${x - 30}" y="${y + 7}" font-size="22" fill="${ink}">♯</text>`;
         svg += `<ellipse cx="${x}" cy="${y}" rx="10" ry="7.5" transform="rotate(-20 ${x} ${y})" fill="${fill}" stroke="${colors ? MC.colorOf(n.m) : ink}" stroke-width="${open ? 3 : 1.5}"/>`;
         if(stem){
           const sx = up ? x + 9 : x - 9, sy = up ? y - 40 : y + 40;
           svg += `<line x1="${sx}" x2="${sx}" y1="${y}" y2="${sy}" stroke="${ink}" stroke-width="2"/>`;
-          if(dur < 1 - 1e-6) svg += `<path d="M${sx} ${sy} q 12 ${up ? 10 : -10} 8 ${up ? 26 : -26}" fill="none" stroke="${ink}" stroke-width="2.4"/>`;
+          if(dur < 1 - E) svg += `<path d="M${sx} ${sy} q 12 ${up ? 10 : -10} 8 ${up ? 26 : -26}" fill="none" stroke="${ink}" stroke-width="2.4"/>`;
         }
-        if(Math.abs(dur - 3) < 1e-6 || Math.abs(dur - 1.5) < 1e-6) svg += `<circle cx="${x + 18}" cy="${y - (st % 2 ? 0 : 5)}" r="2.6" fill="${ink}"/>`;
+        if(Math.abs(dur - 3) < E || Math.abs(dur - 1.5) < E) svg += `<circle cx="${x + 18}" cy="${y - (st % 2 ? 0 : 5)}" r="2.6" fill="${ink}"/>`;
         if(n.dyn && n.dyn !== notes[i - 1]?.dyn) svg += `<text x="${x - 34}" y="${H - 52}" font-size="22" font-style="italic" font-weight="900" font-family="'Times New Roman',serif" fill="${ink}">${esc(n.dyn)}</text>`;
         if(n.art === 'staccato') svg += `<circle cx="${x}" cy="${up ? y + 15 : y - 15}" r="3.2" fill="${ink}"/>`;
-        if(n.art === 'legato' && notes[i + 1]?.art === 'legato'){
-          const x2 = x + slot, y2 = yOf(stepOf(notes[i + 1].m)), ya = Math.max(y, y2) + 18;
+        const nextIt = items[k + 1];
+        if(n.art === 'legato' && nextIt?.n?.art === 'legato'){
+          const x2 = x + slot, y2 = yOf(stepOf(nextIt.n.m)), ya = Math.max(y, y2) + 18;
           svg += `<path d="M${x + 4} ${y + 12} Q ${(x + x2) / 2} ${ya + 16} ${x2 - 4} ${y2 + 12}" fill="none" stroke="${ink}" stroke-width="2"/>`;
         }
         svg += `<text x="${x}" y="${H - 18}" text-anchor="middle" font-size="24" font-weight="800" font-family="system-ui,sans-serif" fill="${colors ? MC.colorOf(n.m) : ink}">${esc(MC.label(n.m, 'solfege'))}</text>`;
@@ -501,10 +534,10 @@
       const ac = d.audio(), bpb = Math.max(2, Math.round(take ? bpbOf(take) : 4)), origin = turn.notes[0].t;
       const lead = countIn ? bpb : 0;
       if(t0 == null) t0 = ac.currentTime + .15 + lead * spb;          // audio time of the part's first note
-      const span = Math.ceil(Math.max(...turn.notes.map(n => n.t - origin + n.d))) + 1;
+      const span = Math.ceil(Math.max(...turn.notes.map(n => n.t - origin + n.d))) + 4;   // a few beats' grace after the last note
       const bus = ac.createGain(); bus.connect(ac.destination);
       if(clicks) for(let i = -lead; i < span; i++) d.click?.(ac, t0 + i * spb, ((Math.round(origin) + i) % bpb + bpb) % bpb === 0, bus);
-      turn.clock = { t0, spb, origin };
+      turn.clock = { t0, spb, origin, end: t0 + span * spb, lead };
       turn.beat = { bus };
       el.innerHTML = '<span class="n"></span>' + '<i></i>'.repeat(bpb);
       const dots = [...el.querySelectorAll('i')], num = el.querySelector('.n');
@@ -516,7 +549,8 @@
         const whole = Math.floor(at), on = at - whole < .3 && at >= -lead;
         const lit = on ? ((Math.round(origin) + whole) % bpb + bpb) % bpb : -1;
         if(lit !== lastLit){ dots.forEach((dot, i) => dot.toggleAttribute('data-on', i === lit)); lastLit = lit; }
-        num.textContent = at < 0 && at >= -lead ? String(lead + whole + 1) : '';
+        const txt = at < 0 && at >= -lead ? String(lead + whole + 1) : lead && at >= 0 && at < .9 ? 'Go!' : '';
+        if(num.textContent !== txt){ num.textContent = txt; if(txt === 'Go!') say('Go'); }
         turn.beatFrame = requestAnimationFrame(draw);
       };
       draw();
@@ -548,9 +582,18 @@
       const g = readGoals(); g[kind] = g[kind] === val ? null : val;
       try{ localStorage.setItem(GOALS_KEY, JSON.stringify(g)); }catch(e){}
     }
+    // short spoken cues for a pre-reader (iPad Safari speaks; anywhere it can't, the words still show)
+    function say(text){
+      if(!kid()) return;
+      try{ const u = new SpeechSynthesisUtterance(text); u.rate = .95; u.pitch = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
+    }
+    // first run: one action lit at a time — 👂 then 🎤 then 🎹 (all stay tappable)
+    function spotlight(step){
+      host.querySelectorAll('.sg-kidbtns [data-piano-action]').forEach(b => b.toggleAttribute('data-next', b.dataset.pianoAction === step));
+    }
     function judgeKidTiming(turn, i){
       const c = turn.clock;
-      if(!c) return null;
+      if(!c || d.audio().currentTime > c.end) return null;        // the beat ran out: she finishes untimed
       const off = (d.audio().currentTime - (c.t0 + (turn.notes[i].t - c.origin) * c.spb)) / c.spb;   // in beats, − early
       return Math.abs(off) <= .25 ? 'ok' : Math.abs(off) > .75 ? 'off' : off < 0 ? 'early' : 'late';
     }
@@ -564,8 +607,9 @@
         late: '<span class="late">🐢 a bit late</span>', off: '<span class="late">💤 missed the beat</span>' };
       list.innerHTML = turn.notes.map((n, i) => {
         const res = r[i], name = esc(MC.label(n.m, 'solfege'));
-        const state = res ? '' : i === nowIndex && !turn.guiding ? ' data-now' : ' data-wait';
-        const note = !res ? (i === nowIndex && !turn.guiding ? 'your turn' : '') : res.tries ? '<span class="meh">↻ found it</span>' : '<span class="ok">✓ right note</span>';
+        const on = i === nowIndex && !turn.guiding && (turn.clock || r.length || turn.heard?.sing);
+        const state = res ? '' : on ? ' data-now' : ' data-wait';
+        const note = !res ? (on ? 'your turn' : '') : res.tries ? '<span class="meh">↻ found it</span>' : '<span class="ok">✓ right note</span>';
         const time = res && res.timing ? ' · ' + words[res.timing] : '';
         const want = wantTouch(n, goals), hold = res?.hold && res.hold !== 'between' ? res.hold : null;
         const touch = hold ? ` · <span class="${!want || want === hold ? 'ok' : 'late'}">${hold === 'smooth' ? '🫧 smooth' : '🐸 sticky'}</span>` : '';
@@ -641,13 +685,16 @@
       if(m !== expected){
         turn.tries = (turn.tries || 0) + 1;
         // high / low: point her the right way; same name in another octave gets its own hint
-        if(kid()) pianoMessage(m % 12 === expected % 12 ? (m < expected ? 'Right name — now higher ⬆' : 'Right name — now lower ⬇')
-          : m < expected ? 'Higher ⬆' : 'Lower ⬇', 'retry');
+        if(kid()){ pianoMessage(m % 12 === expected % 12 ? (m < expected ? 'Right name — now higher ⬆' : 'Right name — now lower ⬇')
+          : m < expected ? 'Higher ⬆' : 'Lower ⬇', 'retry'); say(m < expected ? 'Higher' : 'Lower'); }
         else pianoMessage('Try the highlighted note.', 'retry');
         return;
       }
       // she started without 🎹 Play's count-in: her first note is beat one, and the beat carries on from there
-      if(kid() && turn.index === 0 && !turn.clock) startKidBeat(turn, { clicks: true, t0: d.audio().currentTime });
+      const now = d.audio().currentTime, c = turn.clock;
+      // still counting in: wait for Go (a key now would be scored before her turn)
+      if(kid() && turn.index === 0 && c && c.lead && now < c.t0 - c.spb / 2){ pianoMessage('Wait for Go!', 'retry'); return; }
+      if(kid() && turn.index === 0 && (!c || now > c.end)) startKidBeat(turn, { clicks: true, t0: now });
       if(turn.results){
         const prev = turn.results[turn.index - 1];
         // pressed the next key while still holding the last one = smooth
@@ -693,14 +740,17 @@
       if(!turn || turn.blocked || turn.guiding) return;
       endPianoInput();
       turn.guiding = true; turn.guideIndex = 0;
-      drawPianoTurn(); pianoMessage(sing ? 'Sing with me!' : 'Listen to this part.');
+      drawPianoTurn(); pianoMessage(sing ? 'Sing with me!' : 'Listen to this part.'); say(sing ? 'Sing with me' : 'Listen');
+      turn.heard = turn.heard || {};
       const ac = d.audio(), secondsPerBeat = 60 / bpm * (sing ? 1.25 : 1);
       const origin = turn.notes[0].t, tag = 'piano-guide' + (++runSeq);
       const start = ac.currentTime + .08;
       turn.guideTag = tag;
       startKidBeat(turn, { t0: start, spb: secondsPerBeat });
       for(const note of turn.notes){
-        d.playNote(ac, note.m, start + (note.t - origin) * secondsPerBeat, note.d * secondsPerBeat, { vel: 85, tag });
+        // sticky notes sound short, soft / loud ones at their level: Hear and Sing show what the sheet asks
+        const len = note.art === 'staccato' ? Math.min(note.d, .5) * .5 : note.d, v = wantVol(note, {}) === 'soft' ? 50 : wantVol(note, {}) === 'loud' ? 115 : 85;
+        d.playNote(ac, note.m, start + (note.t - origin) * secondsPerBeat, len * secondsPerBeat, { vel: v, tag });
       }
       const lastEnd = Math.max(...turn.notes.map(n => n.t - origin + n.d));
       const updateGuide = () => {
@@ -715,7 +765,11 @@
         turn.guiding = false; turn.guideTag = null; turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null;
         stopKidBeat(turn);
         drawPianoTurn();
-        pianoMessage(turn.source === 'off' ? 'Tap Use mic when you’re ready.' : kid() ? 'Your turn!' : '');
+        turn.heard[sing ? 'sing' : 'hear'] = true;
+        const next = !turn.heard.sing ? 'sing' : 'play';
+        if(kid()) spotlight(next);
+        pianoMessage(turn.source === 'off' ? 'Tap Use mic when you’re ready.' : !kid() ? '' : next === 'sing' ? 'Now sing with me 🎤' : 'Your turn! 🎹');
+        if(next === 'play') say('Your turn');
       };
       turn.guideFrame = requestAnimationFrame(updateGuide);
     }
@@ -811,15 +865,17 @@
 
     // ── Kid home: this week's song, big, and the songs she has finished ──
     function kidDots(t, n){ return MC.skyline(t.notes).slice(0, n).map(x => `<i style="background:${MC.colorOf(x.m)}"></i>`).join(''); }
+    let testShelf = null;                  // tools/test-pack.py: every pack song on her home, for testing
     function kidHome(exercises){
       const week = shelfTakes.get(readWeek()) || exercises[0];
-      const learned = readLearned().filter(id => id !== week.id && shelfTakes.has(id)).slice(0, 6).map(id => shelfTakes.get(id));
+      const learned = testShelf ? testShelf.filter(id => id !== week.id && shelfTakes.has(id)).map(id => shelfTakes.get(id)).sort((a, b) => a.title.localeCompare(b.title))
+        : readLearned().filter(id => id !== week.id && shelfTakes.has(id)).slice(0, 6).map(id => shelfTakes.get(id));
       host.innerHTML = `<div class="sg-kidhome">
         <button type="button" class="sg-week" data-id="${esc(week.id)}" aria-label="Play ${esc(week.title)}">
           <span class="ic" aria-hidden="true">${esc(week.icon || '🎵')}</span><span class="dots" aria-hidden="true">${kidDots(week, 8)}</span>
           <span class="go" aria-hidden="true">▶</span><span class="nm">${esc(week.title)}</span></button>
         ${learned.length ? `<div class="sg-learned">${learned.map(t => `<button type="button" class="sg-tile" data-id="${esc(t.id)}" aria-label="${esc(t.title)}">
-          <span class="ic" aria-hidden="true">${esc(t.icon || '🎵')}</span><span class="dots" aria-hidden="true">${kidDots(t, 4)}</span></button>`).join('')}</div>` : ''}
+          <span class="ic" aria-hidden="true">${esc(t.icon || '🎵')}</span><span class="dots" aria-hidden="true">${kidDots(t, 4)}</span>${testShelf ? `<span class="nm">${esc(t.title)}</span>` : ''}</button>`).join('')}</div>` : ''}
       </div>`;
       host.querySelectorAll('[data-id]').forEach(b => b.onclick = () => open(shelfTakes.get(b.dataset.id)));
     }
@@ -923,9 +979,9 @@
           </div></div>`}
           <div class="sg-piano-message" role="status"></div>
           ${kid() ? `<div class="sg-kidgoals" role="group" aria-label="Play it">
-            <button type="button" data-goal="vol" data-val="loud" title="Loud">🐘</button><button type="button" data-goal="vol" data-val="soft" title="Soft">🐭</button>
+            <button type="button" data-goal="vol" data-val="loud" title="Loud" aria-label="Play loud">🐘</button><button type="button" data-goal="vol" data-val="soft" title="Soft" aria-label="Play soft">🐭</button>
             <span class="sep" aria-hidden="true"></span>
-            <button type="button" data-goal="touch" data-val="smooth" title="Smooth">🫧</button><button type="button" data-goal="touch" data-val="sticky" title="Sticky">🐸</button></div>
+            <button type="button" data-goal="touch" data-val="smooth" title="Smooth" aria-label="Play smooth">🫧</button><button type="button" data-goal="touch" data-val="sticky" title="Sticky" aria-label="Play sticky (short)">🐸</button></div>
           <ol class="sg-kidfb" aria-label="How it went"></ol>` : ''}
           <div class="sg-piano-count" role="progressbar" aria-label="Part progress" aria-valuemin="0"></div>
           <div class="sg-piano-targets" role="group" aria-label="Piano notes" tabindex="-1">
@@ -977,7 +1033,7 @@
       const singBtn = host.querySelector('[data-piano-action="sing"]');
       if(singBtn) singBtn.onclick = () => hearPianoPhrase(true);
       const playBtn = host.querySelector('[data-piano-action="play"]');
-      if(playBtn) playBtn.onclick = () => { if(pianoTurn && !pianoTurn.guiding && !pianoTurn.blocked){ usePianoPart(pianoTurn.part); pianoMessage('Ready… play on the beat!'); startKidBeat(pianoTurn, { countIn: true, clicks: true }); } };
+      if(playBtn) playBtn.onclick = () => { if(pianoTurn && !pianoTurn.guiding && !pianoTurn.blocked){ usePianoPart(pianoTurn.part); spotlight(null); pianoMessage('Ready… play on Go!'); startKidBeat(pianoTurn, { countIn: true, clicks: true }); } };
       host.querySelectorAll('[data-keys]').forEach(b => {
         const k = b.dataset.keys, on = () => !!d.kidKeys?.()[k];
         b.setAttribute('aria-pressed', String(on()));
@@ -1086,7 +1142,7 @@
       // inside the tap would lose the user gesture and iOS blocks play().
       mediaLoading = true; setBtns();
       mediaReady = loadMedia(t).catch(() => {}).then(() => { if(take === t){ mediaLoading = false; setBtns(); } });
-      if(kid()){ host.classList.add('sg-kid-on'); startPianoTurn(); }
+      if(kid()){ host.classList.add('sg-kid-on'); startPianoTurn(); spotlight('hear'); pianoMessage('Listen first 👂'); }
     }
 
     // ── Original recording (video / audio) ──────────────────────────────
@@ -2003,6 +2059,7 @@
       release(){ closePianoTurn(); stopAll(); pulse(false); stopSing(); dropMedia(); take = null; onDone = null; d.onClose && d.onClose(); },
       sticker: addSticker,
       onKey, onKeyUp,
+      setTestShelf: ids => { testShelf = ids && ids.length ? ids : null; },
       get pianoMicActive(){ return !!pianoTurn && pianoTurn.source !== 'keys'; },
       get open(){ return !!take; },
       get media(){ return media; },
