@@ -387,3 +387,10 @@ stars; kid keys press 45 ms / release 105 ms. Transform/opacity only,
 `animateKid()` (WAAPI) skips under prefers-reduced-motion. The ring is
 centred on the staff's middle line and 96 units across so Do's ledger line
 sits inside it.
+
+piano.nueava.com (20 Dec): public, link-only (X-Robots-Tag noindex). Cloudflare
+Worker with static assets only, `nueava-piano-site` (deploy/piano-site/:
+build.sh copies the same public file list as tools/stage.sh into dist/,
+git-ignored; `npx wrangler deploy --config deploy/piano-site/wrangler.toml`).
+No course material is ever published; ?pack=1 only runs on localhost / private
+LAN addresses.

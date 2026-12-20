@@ -4876,8 +4876,9 @@ Output the token list now, nothing else:`
     });
   }
   kidMode();   // last: setMode needs every mode's state declared above
-  // ?pack=1 from the Mac's tools/test-pack.py (never on GitHub Pages): load every test song, then list them on her home
-  if(/[?&]pack=1\b/.test(location.search)&&!/github\.io$/.test(location.hostname)){
+  // ?pack=1 from the Mac's tools/test-pack.py — only from the Mac itself or the home Wi-Fi (localhost / a private
+  // address), never on a public host (GitHub Pages, piano.nueava.com): load every test song, then list them on her home
+  if(/[?&]pack=1\b/.test(location.search)&&/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)){
     const hint=document.getElementById('hint');
     AddSong.loadPack('_pack/',(i,n,f)=>{ if(n) console.log(`pack ${i}/${n} ${f}`); })
       .then(ids=>{ songs.setTestShelf?.(ids); songs.shelf(); })

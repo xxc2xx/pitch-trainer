@@ -1,0 +1,14 @@
+# piano.nueava.com: the Pitch Trainer kid app as static files (no server code).
+# Build: deploy/piano-site/build.sh   Deploy: npx wrangler deploy --config deploy/piano-site/wrangler.toml
+name = "nueava-piano-site"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+routes = [
+  { pattern = "piano.nueava.com", custom_domain = true },
+]
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
