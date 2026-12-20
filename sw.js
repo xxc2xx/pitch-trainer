@@ -1,4 +1,4 @@
-const CACHE = 'pt-v40';
+const CACHE = 'pt-v41';
 // Both apps (live AND staging) share Cache Storage on xxc2xx.github.io: only
 // ever delete OUR caches (same prefix). The old 'pitch-vN' names are still
 // LIVE Pitch Trainer's current cache until go-live — never touch them.

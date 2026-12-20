@@ -34,11 +34,17 @@
   const LEARNED_KEY = MC.ns('pitchTrainer_learned');
   const KID_COPY = {
     en: { week: 'This week', class: 'Class songs', book: 'My book', own: 'My songs', library: 'Song library',
-      stars: (n) => n + ' of 3 stars' },
+      stars: (n) => n + ' of 3 stars', ready: 'Listen or play', review: 'Review the marked score',
+      match: { right: 'Right note', higher: 'Play higher', lower: 'Play lower', ok: 'On the beat', early: 'Early', late: 'Late',
+        soft: 'Soft', loud: 'Loud', sticky: 'Sticky', smooth: 'Smooth' } },
     'zh-hant': { week: '本週歌曲', class: '課堂歌曲', book: '我的課本', own: '我的歌曲', library: '歌曲庫',
-      stars: (n) => '獲得 ' + n + ' 顆星（共 3 顆）' },
+      stars: (n) => '獲得 ' + n + ' 顆星（共 3 顆）', ready: '聽一聽，或開始彈奏', review: '查看有標記的樂譜',
+      match: { right: '音符正確', higher: '彈高一點', lower: '彈低一點', ok: '拍子正確', early: '太早', late: '太晚',
+        soft: '輕聲', loud: '響亮', sticky: '短音', smooth: '連奏' } },
     'zh-hans': { week: '本周歌曲', class: '课堂歌曲', book: '我的课本', own: '我的歌曲', library: '歌曲库',
-      stars: (n) => '获得 ' + n + ' 颗星（共 3 颗）' },
+      stars: (n) => '获得 ' + n + ' 颗星（共 3 颗）', ready: '听一听，或开始弹奏', review: '查看有标记的乐谱',
+      match: { right: '音符正确', higher: '弹高一点', lower: '弹低一点', ok: '拍子正确', early: '太早', late: '太晚',
+        soft: '轻声', loud: '响亮', sticky: '短音', smooth: '连奏' } },
   };
   const kidCopy = () => KID_COPY[document.documentElement.lang.toLowerCase()] || KID_COPY.en;
   const FLAT_KEYS = new Set(['F','Bb','Eb','Ab','Db','Gb']);
@@ -130,8 +136,9 @@
   .sg-piano-count i[data-done]{background:var(--now);}
   .sg-piano-actions{display:flex;align-items:center;gap:6px;}
   /* Musicland's child shelf and score desk share the same ink, paper and controls. */
-  #songsView:has(.sg-kidhome){flex:1;min-height:0;}
-  .sg-kidhome{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:clamp(14px,2.5svh,24px);min-height:0;flex:1;padding:4px 0;}
+  #songsView:has(.sg-kidhome){align-self:stretch;max-width:none;flex:1;min-height:0;}
+  .sg-kidhome{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(14px,2.5svh,24px);
+    align-content:start;min-height:0;flex:1;overflow:auto;padding:4px 5px 8px;}
   .sg-feature{display:grid;gap:8px;}
   .sg-feature h2{font:700 clamp(1.15rem,3.5vw,1.65rem)/1.12 Pixelify,system-ui,sans-serif;color:var(--text);}
   .sg-week{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(12px,3vw,32px);
@@ -154,7 +161,7 @@
   .sg-kidfolders button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1px solid #81739c;
     border-radius:12px;background:transparent;color:var(--text);font:700 .92rem/1.2 system-ui,sans-serif;cursor:pointer;}
   .sg-kidfolders button[aria-pressed="true"]{background:#d6c9ed;border-color:#d6c9ed;color:#30213e;}
-  .sg-kidlibrary{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#9f8ebd transparent;padding:3px 5px 8px;}
+  .sg-kidlibrary{padding:3px 0 8px;}
   .sg-learned{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 14px;align-content:start;}
   .sg-tile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:68px;padding:6px 12px 6px 6px;
     border:0;border-radius:14px;background:#33294e;color:var(--text);cursor:pointer;text-align:left;font:700 1rem/1.22 system-ui,sans-serif;}
@@ -175,21 +182,33 @@
   body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice{display:grid;flex:1;min-height:0;
     grid-template-columns:minmax(0,2fr) minmax(236px,1fr);gap:12px;align-items:stretch;padding-block:8px;}
   #songsView.sg-kid-on,#pianoHost.kid-piano{--sg-ease-out:cubic-bezier(.23,1,.32,1);}
-  .sg-kidstage{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;
+  .sg-kidstage{position:relative;display:grid;grid-template-rows:auto minmax(0,min(52vw,310px));align-content:center;min-width:0;min-height:0;
     border-radius:20px;background:#fff8e8;padding:10px 12px 4px;box-shadow:inset 0 -4px #e9d9b9;}
   .sg-kidbeat{display:flex;justify-content:center;align-items:center;gap:12px;min-height:30px;}
   .sg-kidbeat i{width:12px;height:12px;border-radius:50%;background:#e6d9bd;border:1px solid #ac9c7e;}
   .sg-kidbeat i:first-of-type{width:17px;height:17px;}
   .sg-kidbeat i[data-on]{background:#f9b933;border-color:#935218;transform:scale(1.2);}
-  .sg-kidbeat .n{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none;
-    font:800 clamp(3rem,10vw,7rem)/1 Pixelify,system-ui,sans-serif;color:#583410;text-shadow:0 2px 0 #fff8e8;background:#fff8e8cb;border-radius:20px;}
+  .sg-kidbeat .n{position:absolute;top:6px;right:9px;z-index:2;display:grid;place-items:center;pointer-events:none;
+    min-width:44px;min-height:32px;padding:2px 8px;border-radius:10px;
+    font:800 clamp(1.2rem,3.5vw,2rem)/1 Pixelify,system-ui,sans-serif;color:#583410;background:#f8dda5;}
   .sg-kidbeat .n:not(:has(b:not(:empty))){display:none;}
   .sg-kidsheet,.sg-kidcredits{position:relative;overflow:hidden;min-width:0;min-height:0;}
   .sg-kidsheet svg{width:100%;height:100%;display:block;}
+  .sg-kidsheet.sg-kidreview{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-color:#917b55 #eee1c8;}
+  .sg-sheet-mark{--sg-mark-offset:14px;}
+  .sg-sheet-mark[data-side="before"]{transform:translateX(calc(-1 * var(--sg-mark-offset)));}
+  .sg-sheet-mark[data-side="after"]{transform:translateX(var(--sg-mark-offset));}
+  .sg-match{color:#eee5ff;}
+  .sg-match[data-match="on"]{color:#bcebdc;}
+  .sg-match[data-match="off"]{color:#f8d67e;}
+  .sg-match[data-match="wrong"]{color:#ffaba5;}
+  .sg-kidlatest{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;text-align:center;font:700 .85rem/1.2 system-ui,sans-serif;}
+  .sg-kidlatest:empty{display:none;}
+  .sg-kidlatest .sg-match{padding:3px 6px;border-radius:8px;background:#29203e;}
   .sg-kidcredits{position:absolute;inset:0;z-index:1;pointer-events:none;}
-  .sg-kidbeat i[data-idle]{background:#f3dca0;border-color:#e3bd62;transform:scale(1.12);}
+  .sg-kidbeat i[data-idle]{background:#f8ca63;border-color:#ab741a;transform:scale(1.16);}
   .sg-kidring{position:absolute;pointer-events:none;z-index:1;}
-  .sg-kidring .face{position:absolute;inset:0;border-radius:50%;border:4px solid #f2b84b;
+  .sg-kidring .face{position:absolute;inset:0;border-radius:50%;border:clamp(2px,.35vw,4px) solid #f2b84b;
     box-shadow:0 0 0 4px #f2b84b38,inset 0 0 0 3px #ffffff99;}
   .sg-kidring .combo{position:absolute;left:calc(100% - 6px);top:70%;min-width:1.4em;padding:2px 4px;border-radius:1em;
     background:#f7dda9;color:#583410;text-align:center;font:900 .9rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;
@@ -239,7 +258,7 @@
 
   .sg-kidside{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;
     padding:12px;border-radius:20px;background:#33294e;}
-  .sg-kidcoach{display:grid;align-content:center;justify-items:center;gap:12px;min-height:0;padding-inline:34px;}
+  .sg-kidcoach{display:grid;align-content:center;justify-items:center;gap:10px;min-height:0;padding:44px 0 0;}
   #songsView.sg-kid-on .sg-piano-message{min-height:0;margin:0;padding:0;text-align:center;
     font:700 clamp(.95rem,2.5vw,1.35rem)/1.14 system-ui,sans-serif;text-wrap:balance;}
   #songsView.sg-kid-on .sg-piano-message:empty{display:none;}
@@ -251,7 +270,7 @@
   .sg-piano-practice[data-parent] .sg-kidcoach{justify-items:start;padding:0 46px 0 0;min-height:42px;}
   .sg-piano-practice[data-parent] .sg-kidparent-panel{display:grid;align-content:start;gap:8px;overflow:auto;
     overscroll-behavior:contain;scrollbar-color:#9f8ebd transparent;padding:3px;}
-  .sg-piano-practice[data-parent] :is(.sg-kidnow,.sg-kidsum .stars,.sg-kidsum .bunny){display:none;}
+  .sg-piano-practice[data-parent] :is(.sg-kidnow,.sg-kidlatest,.sg-kidsum .stars,.sg-kidsum .bunny){display:none;}
   .sg-kidgoals{display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
   .sg-kidgoals button{width:44px;height:44px;border-radius:10px;border:1px solid #81739c;background:#2a2242;font-size:1.3rem;cursor:pointer;}
   .sg-kidgoals button[aria-pressed="true"]{border-color:var(--now);background:#4a625e;}
@@ -262,8 +281,7 @@
   .sg-kidfb li[data-now]{outline:2px solid var(--now);}
   .sg-kidfb li i{display:grid;place-items:center;min-width:42px;height:28px;padding:0 6px;border-radius:9px;
     background:var(--c);color:#111;font-size:.9rem;font-weight:800;font-style:normal;}
-  .sg-kidfb li .ok{color:var(--now);} .sg-kidfb li .meh,.sg-kidfb li .late{color:var(--gold);}
-  .sg-kidfb li .early{color:#b5d4ff;} .sg-kidfb li .ask{margin-left:auto;font-size:1.1rem;}
+  .sg-kidfb li .ok{color:var(--now);} .sg-kidfb li .ask{margin-left:auto;font-size:1.1rem;}
   .sg-kidfb li > span{display:flex;flex-wrap:wrap;gap:2px 6px;}
   .sg-kidnow{display:grid;justify-items:center;gap:12px;min-width:0;}
   .sg-kidnow .big{display:grid;place-items:center;min-width:clamp(100px,13vw,162px);aspect-ratio:1;
@@ -316,18 +334,36 @@
   .sg-kidbtns button[data-next]{color:#30213e;background:#f7dda9;border-color:#f7dda9;animation:sgNext 1.1s ease-in-out 3;}
   @keyframes sgNext{50%{transform:scale(1.06);}}
   #songsView.sg-kid-on,.sg-kidhome{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"calt" 0,"dlig" 0;}
-  @media(max-width:650px){
+  @media(max-width:820px) and (orientation:portrait){
     body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice{grid-template-columns:minmax(0,1fr);
       grid-template-rows:minmax(0,1fr) auto;gap:8px;}
     body #songsView.sg-kid-on.sg-piano-mode .sg-piano-practice[data-parent]{grid-template-rows:minmax(0,1fr) minmax(0,1fr);}
-    #songsView.sg-kid-on .sg-kidbtns{grid-row:2;grid-column:1/-1;margin:0;justify-content:space-between;}
     .sg-kidstage{padding:8px 6px 4px;}
     .sg-kidside{padding:9px 12px;}
-    .sg-kidcoach{min-height:105px;padding:0 44px 0 4px;}
-    .sg-kidnow{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;}
+    .sg-kidcoach{grid-template-columns:minmax(0,1fr) auto;min-height:84px;padding:0 48px 0 0;}
+    .sg-kidnow{grid-column:2;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;}
+    .sg-kidcoach:has(.sg-piano-message:empty) .sg-kidnow{grid-column:1/-1;}
+    .sg-kidnow .gauge{width:clamp(60px,18vw,144px);}
     .sg-kidnow .big{min-width:60px;font-size:2.25rem;}
-    .sg-piano-practice[data-complete]:not([data-parent]) .sg-kidcoach{min-height:52px;}
+    .sg-kidlatest{grid-column:1/-1;}
+    .sg-piano-practice[data-complete]:not([data-parent]) .sg-kidcoach{min-height:52px;grid-template-columns:1fr;}
     .sg-piano-practice[data-complete]:not([data-parent]) .sg-kidside{gap:6px;}
+  }
+  @media(max-width:650px) and (orientation:portrait){
+    #songsView.sg-kid-on .sg-kidbtns{grid-row:2;grid-column:1/-1;margin:0;justify-content:space-between;}
+    .sg-sheet-mark{--sg-mark-offset:20px;}
+    .sg-sheet-mark circle{r:18px;}
+    .sg-sheet-mark text{font-size:26px;}
+  }
+  @media(651px <= width <= 820px) and (orientation:portrait){
+    .sg-learned{grid-template-columns:repeat(auto-fit,minmax(270px,1fr));}
+    .sg-kidstage{grid-template-rows:auto minmax(0,min(48vw,360px));}
+    .sg-kidside{padding:12px 16px;}
+    .sg-kidcoach{min-height:118px;padding-inline:48px;column-gap:20px;}
+    .sg-kidnow .big{min-width:80px;font-size:3rem;}
+    .sg-kidlatest{font-size:1rem;}
+    .sg-kidlatest .sg-match{padding:4px 8px;}
+    .sg-piano-practice[data-complete]:not([data-parent]) .sg-kidcoach{min-height:88px;}
   }
   @media(max-height:500px) and (orientation:landscape){
     .sg-kidhome{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-rows:auto minmax(0,1fr);gap:10px 20px;}
@@ -341,7 +377,7 @@
     .sg-kidbeat{min-height:20px;}
     .sg-kidnow{gap:8px;}
     .sg-kidnow .big{min-width:64px;font-size:2.25rem;}
-    .sg-kidcoach{gap:8px;}
+    .sg-kidcoach{gap:6px;padding-top:26px;}
   }
   @media(prefers-reduced-motion:reduce){
     .sg-kidsheet svg{transition:none !important;}
@@ -596,10 +632,13 @@
         ? pianoNote(note.m, turn.guiding ? 'Hear' : 'Play')
         : '<strong>' + title + '</strong>';
       drawPianoInput();
-      if(kid()) idleBeat(turn);
       const sheet = pianoPane.querySelector('.sg-kidsheet');
       const beatRow = pianoPane.querySelector('.sg-kidbeat');
-      if(beatRow && !beatRow.children.length) beatRow.innerHTML = kidBeatMarkup(Math.max(2, Math.round(take ? bpbOf(take) : 4)));
+      if(beatRow){
+        if(!beatRow.children.length) beatRow.innerHTML = kidBeatMarkup(Math.max(2, Math.round(take ? bpbOf(take) : 4)));
+        if(note && !turn.clock && !turn.guiding) idleBeat(turn, beatRow);
+        else stopIdleBeat(turn);
+      }
       if(sheet) drawKidFeedback(turn, finished, displayIndex);
       host.querySelectorAll('.sg-kidbtns [data-piano-action]').forEach(b => { b.disabled = turn.guiding || turn.blocked; });
       if(finished && take) addLearned(take.id);
@@ -627,9 +666,10 @@
       advance.hidden = !!note || turn.guiding || turn.part + 1 >= turn.parts.length;
       target.querySelector('.sg-piano-result').hidden = replay.hidden && advance.hidden && (!home || home.hidden);
       if(sheet){
+        const reviewScroll = sheet.scrollLeft;
         sheet.querySelector('svg')?.remove();
-        sheet.insertAdjacentHTML('afterbegin', kidSheet(turn.notes, note ? displayIndex : -1));
-        rollSheet(sheet);
+        sheet.insertAdjacentHTML('afterbegin', kidSheet(turn.notes, note ? displayIndex : -1, turn.results, turn.guiding ? null : turn.retry));
+        rollSheet(sheet, reviewScroll);
       }
       const mic = host.querySelector('#sgPianoMic');
       if(mic) mic.setAttribute('aria-pressed', String(turn.source === 'mic'));
@@ -646,7 +686,7 @@
     // ── Her sheet: the part on a treble staff, big, one column per note ──
     const LETTER = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];         // semitone → C D E F G A B (sharps)
     const stepOf = m => (Math.floor(m / 12) - 1) * 7 + LETTER[m % 12];   // C4 = 28
-    function kidSheet(notes, now){
+    function kidSheet(notes, now, results = [], retry = null){
       const colors = !!d.kidKeys?.().colors, bpb = take ? bpbOf(take) : 4, E = 1e-6;
       // the part as the sheet shows it: notes plus the rests between them (and to the end of the last bar),
       // so a wait the beat expects is visible too
@@ -657,12 +697,12 @@
         const until = next ? next.t : Math.ceil((end - E) / bpb) * bpb;
         if(until - end >= .5 - E) items.push({ rest: until - end, t: end });
       });
-      const gap = 12, bottom = 132, x0 = 104, slot = 92, W = x0 + Math.max(items.length, 3) * slot + 14, H = 214;
+      const gap = 14, bottom = 112, x0 = 104, slot = 92, W = x0 + Math.max(items.length, 3) * slot + 14, H = 226;
       const yOf = st => bottom - (st - 30) * gap / 2;            // E4 (30) sits on the bottom line
       const ink = '#1c1b2e', line = (x1, x2, y1, y2, w = 1.6) => `<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="#2a2a3a" stroke-width="${w}"/>`;
       const nowK = items.findIndex(it => it.n && it.i === now);
       const tx = items.map((it, k) => [+it.t.toFixed(3), x0 + slot * k + slot / 2]);
-      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMid meet" data-w="${W}" data-h="${H}" data-x="${nowK < 0 ? 0 : x0 + slot * nowK + slot / 2}" data-tx='${JSON.stringify(tx)}'>`;
+      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMid meet" data-w="${W}" data-h="${H}" data-x="${tx[nowK]?.[1] || 0}" data-y="${nowK < 0 ? 0 : yOf(stepOf(notes[now].m))}" data-tx='${JSON.stringify(tx)}'>`;
       for(let i = 0; i < 5; i++) svg += line(6, W - 6, bottom - i * gap, bottom - i * gap);
       svg += `<text x="8" y="${bottom + 10}" font-size="78" font-family="'Times New Roman',serif" fill="#2a2a3a">𝄞</text>`;
       svg += line(W - 6, W - 6, bottom - 4 * gap, bottom, 3);
@@ -684,53 +724,81 @@
         }
         const n = it.n, i = it.i, st = stepOf(n.m), y = yOf(st);
         if(i === now) svg += `<rect x="${x - slot / 2 + 6}" y="8" width="${slot - 12}" height="${H - 16}" rx="12" fill="#7ec8ff" opacity=".35"/>`;
+        const res = results[i], wrong = res?.retry ?? (i === now ? retry : null);
+        if(res || wrong != null){
+          const copy = kidCopy().match;
+          if(res){
+            const mark = res.timing === 'ok' ? ['on', '#217251', '✓'] : res.timing ? ['off', '#925000', '◷'] : ['right', '#63557a', '✓'];
+            const [state, fill, glyph] = mark;
+            svg += kidSheetMark(x, state, fill, glyph, copy[timingLabel(res)] || copy.right, wrong == null ? '' : 'before');
+          }
+          if(wrong != null){
+            const higher = wrong < n.m;
+            svg += kidSheetMark(x, 'wrong', '#a12e3b', higher ? '↑' : '↓', higher ? copy.higher : copy.lower, res ? 'after' : '');
+          }
+        }
         for(let l = 28; l >= st; l -= 2) if(l < 30) svg += line(x - 17, x + 17, yOf(l), yOf(l));
         for(let l = 40; l <= st; l += 2) svg += line(x - 17, x + 17, yOf(l), yOf(l));
         const dur = n.d || 1, open = dur >= 2 - E, stem = dur < 4 - E, up = st < 34;
         const fill = open ? '#fff8e8' : colors ? MC.colorOf(n.m) : ink;
         if(MC.isBlack(n.m)) svg += `<text x="${x - 30}" y="${y + 7}" font-size="22" fill="${ink}">♯</text>`;
-        svg += `<ellipse${i === now ? ' data-credit-anchor' : ''} cx="${x}" cy="${y}" rx="10" ry="7.5" transform="rotate(-20 ${x} ${y})" fill="${fill}" stroke="${colors ? MC.colorOf(n.m) : ink}" stroke-width="${open ? 3 : 1.5}"/>`;
+        svg += `<ellipse${i === now ? ' data-credit-anchor' : ''} cx="${x}" cy="${y}" rx="12" ry="8.5" transform="rotate(-20 ${x} ${y})" fill="${fill}" stroke="${colors ? MC.colorOf(n.m) : ink}" stroke-width="${open ? 3 : 1.5}"/>`;
         if(stem){
-          const sx = up ? x + 9 : x - 9, sy = up ? y - 40 : y + 40;
+          const sx = up ? x + 11 : x - 11, sy = up ? y - 40 : y + 40;
           svg += `<line x1="${sx}" x2="${sx}" y1="${y}" y2="${sy}" stroke="${ink}" stroke-width="2"/>`;
           if(dur < 1 - E) svg += `<path d="M${sx} ${sy} q 12 ${up ? 10 : -10} 8 ${up ? 26 : -26}" fill="none" stroke="${ink}" stroke-width="2.4"/>`;
         }
         if(Math.abs(dur - 3) < E || Math.abs(dur - 1.5) < E) svg += `<circle cx="${x + 18}" cy="${y - (st % 2 ? 0 : 5)}" r="2.6" fill="${ink}"/>`;
-        if(n.dyn && n.dyn !== notes[i - 1]?.dyn) svg += `<text x="${x - 34}" y="${H - 52}" font-size="22" font-style="italic" font-weight="900" font-family="'Times New Roman',serif" fill="${ink}">${esc(n.dyn)}</text>`;
+        if(n.dyn && n.dyn !== notes[i - 1]?.dyn) svg += `<text x="${x - 36}" y="${H - 29}" font-size="22" font-style="italic" font-weight="900" font-family="'Times New Roman',serif" fill="${ink}">${esc(n.dyn)}</text>`;
         if(n.art === 'staccato') svg += `<circle cx="${x}" cy="${up ? y + 15 : y - 15}" r="3.2" fill="${ink}"/>`;
         const nextIt = items[k + 1];
         if(n.art === 'legato' && nextIt?.n?.art === 'legato'){
           const x2 = x + slot, y2 = yOf(stepOf(nextIt.n.m)), ya = Math.max(y, y2) + 18;
           svg += `<path d="M${x + 4} ${y + 12} Q ${(x + x2) / 2} ${ya + 16} ${x2 - 4} ${y2 + 12}" fill="none" stroke="${ink}" stroke-width="2"/>`;
         }
-        svg += `<text x="${x}" y="${H - 18}" text-anchor="middle" font-size="24" font-weight="800" font-family="system-ui,sans-serif" fill="${ink}">${esc(MC.label(n.m, 'solfege'))}</text>`;
+        svg += `<text x="${x}" y="${H - 7}" text-anchor="middle" font-size="28" font-weight="800" font-family="system-ui,sans-serif" fill="${ink}">${esc(MC.label(n.m, 'solfege'))}</text>`;
       });
       return svg + '</svg>';
     }
 
+    function kidSheetMark(x, state, fill, glyph, label, side){
+      return `<g class="sg-sheet-mark" data-match="${state}" data-side="${side}"><title>${esc(label)}</title><circle cx="${x}" cy="25" r="12" fill="${fill}"/>
+        <text x="${x}" y="25" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="800" font-family="system-ui,sans-serif" fill="#fff8e8">${glyph}</text></g>`;
+    }
+
     // a long song doesn't shrink to fit: the sheet keeps its size and rolls, the next note a third of the way in
-    function rollSheet(box){
+    function rollSheet(box, reviewScroll = box.scrollLeft){
       const svg = box.querySelector('svg');
       if(!svg) return;
-      // about five notes across, never taller than the box
       const bh = box.clientHeight, bw = box.clientWidth;
       if(!bh || !bw) return;
-      const scale = Math.min(bh / +svg.dataset.h, bw / (5 * 92 + 60)), h = +svg.dataset.h * scale, w = +svg.dataset.w * scale;
-      const prev = box._roll || 0, x = Math.max(0, Math.min(w - bw, +svg.dataset.x * scale - bw / 3));
-      if(box._live && pianoTurn?.beat && w > bw){
-        svg.style.cssText = `position:absolute;left:0;top:${(bh - h) / 2}px;height:${h}px;width:${w}px;transform:translateX(${-prev}px)`;
-        kidRing(box); return;
+      const units = +svg.dataset.w, across = bw < 440 ? 440 : 520;
+      const scale = Math.min(bh / +svg.dataset.h, bw / (units <= 486 ? units : across));
+      const h = +svg.dataset.h * scale, w = units * scale, left = Math.max(0, (bw - w) / 2);
+      const noteX = +svg.dataset.x * scale, prev = box._roll || 0;
+      const live = box._live && pianoTurn?.beat;
+      const firstX = (svg._beatPositions ??= JSON.parse(svg.dataset.tx))[0]?.[1] || 0;
+      const anchor = w > bw ? bw / 3 : left + (live ? firstX * scale : noteX);
+      const review = !noteX && w > bw && pianoTurn?.index === pianoTurn?.notes.length;
+      const wasReview = box.classList.contains('sg-kidreview');
+      box.classList.toggle('sg-kidreview', review);
+      box.tabIndex = review ? 0 : -1;
+      box.setAttribute('aria-label', review ? kidCopy().review : 'Music sheet');
+      if(review){
+        svg.style.cssText = `position:absolute;left:0;top:${(bh - h) / 2}px;height:${h}px;width:${w}px;`;
+        box.scrollLeft = wasReview ? reviewScroll : 0;
+        kidRing(box, anchor);
+        return;
       }
-      box._live = false;
-      // Keep the last bars in place while the final note's reward is visible.
-      const offset = +svg.dataset.x ? x : Math.min(prev, Math.max(0, w - bw));
+      const offset = live ? prev : noteX && w > bw ? noteX - anchor : 0;
       // A resize starts at the new offset. Only note advances slide the paper.
       const from = box._sheetWidth === bw && box._sheetHeight === bh ? prev : offset;
       box._sheetWidth = bw;
       box._sheetHeight = bh;
-      svg.style.cssText = `position:absolute;left:${Math.max(0, (bw - w) / 2)}px;top:${(bh - h) / 2}px;height:${h}px;width:${w}px;transform:translateX(${-from}px)`;
+      svg.style.cssText = `position:absolute;left:${left}px;top:${(bh - h) / 2}px;height:${h}px;width:${w}px;transform:translateX(${-from}px)`;
+      if(wasReview) box.scrollLeft = 0;
       box._roll = offset;
-      if(w > bw) kidRing(box); else box.querySelector('.sg-kidring')?.remove();
+      kidRing(box, anchor);
       if(offset === from) return;
       requestAnimationFrame(() => {
         if(!svg.isConnected) return;
@@ -743,10 +811,10 @@
     // Taiko-style play: the notes travel left at the beat's pace to a fixed hit ring a third of the way in;
     // she plays each one as it arrives. While the beat runs the beat clock moves the paper (rollAt); otherwise
     // each new note slides in (rollSheet). The note she's on stops at the ring until she plays it.
-    function kidRing(box){
+    function kidRing(box, x){
       let ring = box.querySelector('.sg-kidring');
       const svg = box.querySelector('svg');
-      if(!svg || !svg.style.width){ ring?.remove(); return null; }       // short songs fit whole: no rolling, no ring
+      if(!+svg?.dataset.x){ ring?.remove(); return; }
       if(!ring){
         ring = document.createElement('div');
         ring.className = 'sg-kidring';
@@ -754,8 +822,8 @@
         box.appendChild(ring);
       }
       const scale = parseFloat(svg.style.height) / +svg.dataset.h, top = parseFloat(svg.style.top) || 0;
-      const d = 96 * scale;                                              // the staff plus Do's ledger line below / La's above
-      ring.style.cssText = `left:${box.clientWidth / 3 - d / 2}px;top:${top + 112 * scale - d / 2}px;width:${d}px;height:${d}px`;
+      const d = 49 * scale;
+      ring.style.cssText = `left:${x - d / 2}px;top:${top + +svg.dataset.y * scale - d / 2}px;width:${d}px;height:${d}px`;
       const combo = ring.querySelector('.combo'), streak = pianoTurn?.combo || 0;
       const wasVisible = combo.hasAttribute('data-visible');
       combo.toggleAttribute('data-visible', streak >= 3);
@@ -765,20 +833,22 @@
       }
       return ring;
     }
-    function rollAt(box, beat){
+    function rollAt(box, beat, lead){
       const svg = box.querySelector('svg');
       if(!svg || !svg.style.width) return;
-      const tx = JSON.parse(svg.dataset.tx || '[]');
-      if(tx.length < 2) return;
+      const tx = svg._beatPositions ??= JSON.parse(svg.dataset.tx);
+      if(!tx.length) return;
+      const scale = parseFloat(svg.style.height) / +svg.dataset.h, bw = box.clientWidth, w = parseFloat(svg.style.width);
+      const left = parseFloat(svg.style.left), anchor = w > bw ? bw / 3 : left + tx[0][1] * scale;
       let x = tx[tx.length - 1][1];
-      if(beat <= tx[0][0]) x = tx[0][1] - (tx[0][0] - beat) * (tx[1][1] - tx[0][1]) / Math.max(.25, tx[1][0] - tx[0][0]);
+      if(beat <= tx[0][0]) x = tx[0][1] - (lead ? (tx[0][0] - beat) / lead * 54 : 0);
       else for(let k = 0; k + 1 < tx.length; k++) if(beat < tx[k + 1][0]){
         x = tx[k][1] + (beat - tx[k][0]) / Math.max(.01, tx[k + 1][0] - tx[k][0]) * (tx[k + 1][1] - tx[k][1]); break;
       }
-      const scale = parseFloat(svg.style.height) / +svg.dataset.h, bw = box.clientWidth, w = parseFloat(svg.style.width);
-      const off = Math.max(-bw / 3, Math.min(w - bw / 3, x * scale - bw / 3));
+      const off = left + x * scale - anchor;
       svg.style.transition = 'none';
       svg.style.transform = `translateX(${-off}px)`;
+      if(!box._live) kidRing(box, anchor);
       box._roll = off; box._live = true;
     }
 
@@ -791,14 +861,14 @@
 
     function kidCredit(timing){
       const ring = pianoPane.querySelector('.sg-kidring');
-      const anchor = ring || pianoPane.querySelector('[data-credit-anchor]');
+      const anchor = pianoPane.querySelector('[data-credit-anchor]');
       if(!anchor) return;
       const layer = pianoPane.querySelector('.sg-kidcredits');
       const stage = layer.getBoundingClientRect(), note = anchor.getBoundingClientRect();
       if(!stage.width) return;
       const great = timing === 'ok', combo = pianoTurn?.combo || 0;
       const x = note.left + note.width / 2 - stage.left, y = note.top + note.height / 2 - stage.top;
-      const size = ring ? note.width : Math.max(28, note.width * 1.8);
+      const size = ring?.getBoundingClientRect().width || Math.max(28, note.width * 1.8);
       const hit = document.createElement('div');
       hit.className = great ? 'sg-hit' : 'sg-hit soft';
       hit.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
@@ -838,18 +908,37 @@
       if(!el || !turn.notes.length) return;
       const ac = d.audio(), bpb = Math.max(2, Math.round(take ? bpbOf(take) : 4)), origin = turn.notes[0].t;
       const lead = countIn ? bpb : 0;
-      if(t0 == null) t0 = ac.currentTime + .15 + lead * spb;          // audio time of the part's first note
+      // The visual count-in can start while the tap's AudioContext.resume() is pending.
+      // Once audio runs, carry the elapsed time into its clock and schedule the remaining clicks.
+      const began = performance.now(), audioStart = ac.currentTime;
+      let audioOffset = ac.state === 'running' ? 0 : null;
+      const beatNow = () => {
+        if(audioOffset != null) return ac.currentTime + audioOffset;
+        const elapsed = audioStart + (performance.now() - began) / 1000;
+        if(ac.state === 'running') audioOffset = elapsed - ac.currentTime;
+        return elapsed;
+      };
+      if(t0 == null) t0 = audioStart + lead * spb;
       const span = Math.ceil(Math.max(...turn.notes.map(n => n.t - origin + n.d))) + 4;   // a few beats' grace after the last note
       const bus = ac.createGain(); bus.connect(ac.destination);
-      if(clicks) for(let i = -lead; i < span; i++) if(t0 + i * spb >= ac.currentTime - .02) d.click?.(ac, t0 + i * spb, ((Math.round(origin) + i) % bpb + bpb) % bpb === 0, bus);
-      turn.clock = { t0, spb, origin, end: t0 + span * spb, lead };
+      turn.clock = { t0, spb, origin, end: t0 + span * spb, lead, now: beatNow };
+      let scheduleClicks = clicks;
       turn.beat = { bus };
       el.innerHTML = kidBeatMarkup(bpb);
       const dots = [...el.querySelectorAll('i')], num = el.querySelector('.n b');
       let lastLit = -1;
       const draw = () => {
         if(pianoTurn !== turn || !turn.beat) return;
-        const at = (ac.currentTime - t0) / spb;                     // beats since the first note
+        const time = beatNow();
+        if(scheduleClicks && audioOffset != null){
+          scheduleClicks = false;
+          for(let i = -lead; i < span; i++){
+            const when = t0 + i * spb - audioOffset;
+            if(when >= ac.currentTime - .02) d.click?.(ac, Math.max(when, ac.currentTime), ((Math.round(origin) + i) % bpb + bpb) % bpb === 0, bus);
+          }
+        }
+        const elapsed = (time - t0) / spb;
+        const at = lead ? Math.max(-lead, elapsed) : elapsed;
         if(at > span){ stopKidBeat(turn); return; }
         const whole = Math.floor(at), on = at - whole < .3 && at >= -lead;
         const lit = on ? ((Math.round(origin) + whole) % bpb + bpb) % bpb : -1;
@@ -865,33 +954,37 @@
           if(txt) animateKid(num, [{ transform: 'scale(.92)', opacity: .8 },
             { transform: txt === 'Go!' ? 'scale(1.2)' : 'scale(1.08)', opacity: 1, offset: .42 },
             { transform: 'none', opacity: 1 }], txt === 'Go!' ? 225 : 170);
-          if(txt === 'Go!') say('Go');
+          if(txt === 'Go!'){ pianoMessage(txt); say('Go'); }
         }
         const sheetBox = pianoPane.querySelector('.sg-kidsheet'), cur = turn.notes[turn.guiding ? turn.guideIndex : turn.index];
         // the note she's on never travels past the ring: if she's behind, the paper waits there for her
         // (running on put the NEXT note in the ring, she played that one and was told "Higher" — 20 Dec)
-        if(sheetBox && cur) rollAt(sheetBox, Math.min(origin + at, cur.t));
+        if(sheetBox && cur) rollAt(sheetBox, Math.min(origin + at, cur.t), lead);
         turn.beatFrame = requestAnimationFrame(draw);
       };
       draw();
     }
     // before she starts: the beat lights pulse softly at the song's speed (no clicks), so the beat is there to feel
-    function idleBeat(turn){
-      if(!kid() || turn.idleFrame || turn.beat || turn.guiding) return;
-      const el = pianoPane?.querySelector('.sg-kidbeat');
-      if(!el) return;
+    function idleBeat(turn, el){
+      if(turn.idleFrame) return;
+      const dots = [...el.querySelectorAll('i')];
       const spb = 60 / bpm * 1000, t0 = performance.now();
       let last = -2;
       const tick = () => {
-        const dots = [...el.querySelectorAll('i')];
-        if(pianoTurn !== turn || turn.beat || turn.guiding || !dots.length){ dots.forEach(x => x.removeAttribute('data-idle')); turn.idleFrame = 0; return; }
-        const b = (performance.now() - t0) / spb, whole = Math.floor(b), lit = b - whole < .3 ? whole % dots.length : -1;
+        const b = (performance.now() - t0) / spb, whole = Math.floor(b), lit = b - whole < .68 ? whole % dots.length : -1;
         if(lit !== last){ dots.forEach((x, i) => x.toggleAttribute('data-idle', i === lit)); last = lit; }
         turn.idleFrame = requestAnimationFrame(tick);
       };
-      turn.idleFrame = requestAnimationFrame(tick);
+      tick();
+    }
+    function stopIdleBeat(turn){
+      if(!turn?.idleFrame) return;
+      cancelAnimationFrame(turn.idleFrame);
+      turn.idleFrame = 0;
+      pianoPane?.querySelectorAll('.sg-kidbeat i[data-idle]').forEach(x => x.removeAttribute('data-idle'));
     }
     function stopKidBeat(turn){
+      stopIdleBeat(turn);
       if(!turn?.beat) return;
       cancelAnimationFrame(turn.beatFrame);
       try{ turn.beat.bus.disconnect(); }catch(e){}
@@ -928,14 +1021,15 @@
     function spotlight(step){
       host.querySelectorAll('.sg-kidbtns [data-piano-action]').forEach(b => b.toggleAttribute('data-next', b.dataset.pianoAction === step));
     }
-    function judgeKidTiming(turn, i){
+    function kidBeatOffset(turn, i){
       const c = turn.clock;
-      if(!c || d.audio().currentTime > c.end) return null;        // the beat ran out: she finishes untimed
-      const off = (d.audio().currentTime - (c.t0 + (turn.notes[i].t - c.origin) * c.spb)) / c.spb;   // in beats, − early
-      return Math.abs(off) <= .25 ? 'ok' : Math.abs(off) > .75 ? 'off' : off < 0 ? 'early' : 'late';
+      if(!c) return null;
+      const now = c.now();
+      if(now > c.end) return null;        // the beat ran out: she finishes untimed
+      return (now - (c.t0 + (turn.notes[i].t - c.origin) * c.spb)) / c.spb;   // in beats, − early
     }
-    // Her side shows what a pre-reader can use: the note to find, a tick per note, stars at the end.
-    // The per-note detail (beat, hold, loud / soft) and the goal chips are the parent view: hold 👪.
+    const timingLabel = res => res.timing === 'off' ? (res.beatOffset < 0 ? 'early' : 'late') : res.timing;
+    // Hold 👪 for the full note history and the goal chips.
     const PARENT_KEY = MC.ns('pitchTrainer_parentView');
     const parentView = () => { try{ return localStorage.getItem(PARENT_KEY) === '1'; }catch(e){ return false; } };
     const KID_GOAL = .7;
@@ -975,23 +1069,39 @@
       pianoPane.toggleAttribute('data-complete', finished);
       drawKidChild(turn, nowIndex);
       const r = turn.results || [], colors = !!d.kidKeys?.().colors, goals = readGoals();
+      const copy = kidCopy().match;
+      const latest = pianoPane.querySelector('.sg-kidlatest');
+      const wrong = turn.retry != null;
+      const recent = wrong ? null : r[turn.index - 1];
+      const describeWrong = (played, expected) => played < expected ? '↑ ' + copy.higher : '↓ ' + copy.lower;
+      const chip = (state, label) => `<span class="sg-match" data-match="${state}">${esc(label)}</span>`;
+      if(turn.guiding || (!wrong && !recent)) latest.innerHTML = '';
+      else if(wrong) latest.innerHTML = chip('wrong', describeWrong(turn.retry, turn.notes[turn.index].m));
+      else {
+        const expected = turn.notes[turn.index - 1], name = MC.label(expected.m, 'solfege');
+        const time = timingLabel(recent), vol = kidLoud(recent.vel);
+        latest.innerHTML = chip('on', `✓ ${name} · ${copy.right}`) +
+          (time ? chip(time === 'ok' ? 'on' : 'off', copy[time]) : '') +
+          (recent.retry != null ? chip('wrong', describeWrong(recent.retry, expected.m)) : '') +
+          (copy[vol] ? chip('right', copy[vol]) : '') + (copy[recent.hold] ? chip('right', copy[recent.hold]) : '');
+      }
       const chips = pianoPane.querySelector('.sg-kidgoals');
       if(chips) chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(goals[b.dataset.goal] === b.dataset.val)));
-      const words = { ok: '<span class="ok">🕒 on the beat</span>', early: '<span class="early">🐇 a bit early</span>',
-        late: '<span class="late">🐢 a bit late</span>', off: '<span class="late">💤 missed the beat</span>' };
       list.innerHTML = turn.notes.map((n, i) => {
         const res = r[i], name = esc(MC.label(n.m, 'solfege'));
         const on = i === nowIndex && !turn.guiding && (turn.clock || r.length || turn.heard?.sing);
         const state = res ? '' : on ? ' data-now' : ' data-wait';
-        const note = !res ? (on ? 'your turn' : '') : res.tries ? '<span class="meh">↻ found it</span>' : '<span class="ok">✓ right note</span>';
-        const time = res && res.timing ? ' · ' + words[res.timing] : '';
+        const note = !res ? (on ? 'your turn' : '') : `<span class="ok">✓ ${copy.right}</span>`;
+        const retry = res?.retry ?? (i === nowIndex ? turn.retry : null);
+        const pitch = retry != null ? chip('wrong', describeWrong(retry, n.m)) : '';
+        const time = res?.timing ? chip(res.timing === 'ok' ? 'on' : 'off', copy[timingLabel(res)]) : '';
         const want = wantTouch(n, goals), hold = res?.hold && res.hold !== 'between' ? res.hold : null;
-        const touch = hold ? ` · <span class="${!want || want === hold ? 'ok' : 'late'}">${hold === 'smooth' ? '🫧 smooth' : '🐸 sticky'}</span>` : '';
+        const touch = hold ? chip(!want || want === hold ? 'on' : 'off', (hold === 'smooth' ? '🫧 ' : '🐸 ') + copy[hold]) : '';
         const loud = kidLoud(res?.vel), wantV = wantVol(n, goals);
-        const vol = loud && loud !== 'middle' ? ` · <span class="${!wantV || wantV === loud ? 'ok' : 'late'}">${loud === 'loud' ? '🐘 loud' : '🐭 soft'}</span>` : '';
+        const vol = copy[loud] ? chip(!wantV || wantV === loud ? 'on' : 'off', (loud === 'loud' ? '🐘 ' : '🐭 ') + copy[loud]) : '';
         const asks = [wantVol(n, goals) === 'loud' ? '🐘' : wantVol(n, goals) === 'soft' ? '🐭' : '', want === 'smooth' ? '🫧' : want === 'sticky' ? '🐸' : ''].join('');
         const ask = !res && asks ? ` <span class="ask" title="Play it like this">${asks}</span>` : '';
-        return `<li${state}><i style="--c:${colors ? MC.colorOf(n.m) : '#e8e2cf'}">${name}</i><span>${note}${time}${touch}${vol}${ask}</span></li>`;
+        return `<li${state}><i style="--c:${colors ? MC.colorOf(n.m) : '#e8e2cf'}">${name}</i><span>${note}${pitch}${time}${touch}${vol}${ask}</span></li>`;
       }).join('');
       const starsEl = pianoPane.querySelector('.sg-kidsum .stars');
       const detail = pianoPane.querySelector('.sg-kidparent-panel .detail');
@@ -1061,7 +1171,7 @@
       const notes = turn.parts[part] || [];
       const [low, high] = kid() ? [48, 72] : d.getLevel().range;     // her keyboard is C3–C5
       turn.part = part;
-      turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null; turn.combo = 0;
+      turn.index = 0; turn.results = []; turn.tries = 0; turn.retry = null; turn.clock = null; turn.combo = 0;
       const sheet = pianoPane.querySelector('.sg-kidsheet');
       if(sheet){ sheet._roll = 0; sheet.querySelector('.sg-kidring')?.remove(); }
       pianoPane.querySelector('.sg-kidcredits')?.replaceChildren();
@@ -1078,12 +1188,15 @@
       const turn = pianoTurn;
       const expected = turn?.notes[turn.index]?.m;
       if(expected == null || turn.guiding || !Number.isInteger(m)) return;
+      const c = turn.clock;
+      if(kid() && c?.lead && c.now() < c.t0){ pianoMessage('Wait for Go!', 'retry'); return; }
       if(m !== expected){
         turn.tries = (turn.tries || 0) + 1;
-        // high / low: point her the right way; same name in another octave gets its own hint
         if(kid()){
-          pianoMessage(m % 12 === expected % 12 ? (m < expected ? 'Right name — now higher ⬆' : 'Right name — now lower ⬇')
-            : m < expected ? 'Higher ⬆' : 'Lower ⬇', 'retry');
+          turn.retry = m;
+          turn.combo = 0;
+          drawPianoTurn();
+          pianoMessage('');
           animateKid(pianoPane.querySelector('.sg-kidnow .big'),
             [{ transform: 'translateX(-2px)' }, { transform: 'translateX(2px)', offset: .48 }, { transform: 'none' }], 150);
           say(m < expected ? 'Higher' : 'Lower');
@@ -1092,18 +1205,19 @@
         return;
       }
       // she started without 🎹 Play's count-in: her first note is beat one, and the beat carries on from there
-      const now = d.audio().currentTime, c = turn.clock;
-      // still counting in: wait for Go (a key now would be scored before her turn)
-      if(kid() && turn.index === 0 && c && c.lead && now < c.t0 - c.spb / 2){ pianoMessage('Wait for Go!', 'retry'); return; }
+      const now = d.audio().currentTime;
       if(kid()) pianoPane.querySelector('.sg-kidnow .big')?._kidMotion?.cancel();
-      if(kid() && turn.index === 0 && (!c || now > c.end)) startKidBeat(turn, { clicks: true, t0: now });
+      if(kid() && turn.index === 0 && (!c || c.now() > c.end)) startKidBeat(turn, { clicks: true, t0: now });
       if(kid() && turn.index === 0) spotlight(null);              // she's playing: no step to point at
       if(turn.results){
         const prev = turn.results[turn.index - 1];
         // pressed the next key while still holding the last one = smooth
         if(prev && prev.hold == null) prev.hold = 'smooth';
-        turn.results[turn.index] = { tries: turn.tries || 0, timing: judgeKidTiming(turn, turn.index),
-          pressAt: d.audio().currentTime, vel: Number.isFinite(vel) ? vel : null };
+        const beatOffset = kidBeatOffset(turn, turn.index);
+        const timing = beatOffset == null ? null : Math.abs(beatOffset) <= .25 ? 'ok' :
+          Math.abs(beatOffset) > .75 ? 'off' : beatOffset < 0 ? 'early' : 'late';
+        turn.results[turn.index] = { tries: turn.tries || 0, retry: turn.retry, timing, beatOffset,
+          pressAt: performance.now(), vel: Number.isFinite(vel) ? vel : null };
         // a whole song: after a slip (a search for the key, or far off the beat) the beat picks up again from this note,
         // so one slip doesn't put every later note off the beat
         const res = turn.results[turn.index], c2 = turn.clock;
@@ -1115,6 +1229,7 @@
         if(kid() && turn.index > 0 && c2 && (res.tries || res.timing === 'off' || res.timing === null))
           startKidBeat(turn, { clicks: true, spb: c2.spb, t0: now - (turn.notes[turn.index].t - turn.notes[0].t) * c2.spb });
         turn.tries = 0;
+        turn.retry = null;
       }
       turn.index++;
       const done = turn.index === turn.notes.length;
@@ -1124,7 +1239,7 @@
         stopKidBeat(turn);
       }
       drawPianoTurn();
-      pianoMessage(done ? '' : '✓ Right note', 'correct');
+      pianoMessage(done || kid() ? '' : '✓ Right note', 'correct');
       if(done) focusPianoTarget();
     }
 
@@ -1149,7 +1264,7 @@
     }
 
     function finishGuide(turn, sing){
-      turn.guiding = false; turn.guideTag = null; turn.guideMedia = false; turn.index = 0; turn.results = []; turn.tries = 0; turn.clock = null; turn.combo = 0;
+      turn.guiding = false; turn.guideTag = null; turn.guideMedia = false; turn.index = 0; turn.results = []; turn.tries = 0; turn.retry = null; turn.clock = null; turn.combo = 0;
       stopKidBeat(turn);
       drawPianoTurn();
       turn.heard = turn.heard || {};
@@ -1358,7 +1473,6 @@
         tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab === b)));
         collections.forEach(list => { list.hidden = list.dataset.collection !== kidShelfFolder; });
         library.setAttribute('aria-label', copy[kidShelfFolder]);
-        library.scrollTop = 0;
       });
       host.querySelectorAll('[data-id]').forEach(b => b.onclick = () => open(shelfTakes.get(b.dataset.id)));
     }
@@ -1468,7 +1582,8 @@
               <span class="track"><i></i><span class="shine"></span></span>
               <em style="left:${KID_GOAL * 100}%"><span class="spark"></span></em></b></div>
           <div class="sg-kidsum celebrate"><img class="bunny" src="assets/bunny.png" width="48" height="48" alt="" hidden>
-            <span class="stars" role="img" hidden><span></span><span></span><span></span></span></div></div>
+            <span class="stars" role="img" hidden><span></span><span></span><span></span></span></div>
+          <div class="sg-kidlatest" role="status"></div></div>
           <button type="button" class="sg-kidparent" aria-label="Grown-ups: press and hold for details" title="Hold for details">👪</button>
           <div class="sg-kidparent-panel">
           <div class="sg-kidgoals" role="group" aria-label="Play it">
@@ -1647,7 +1762,7 @@
       // inside the tap would lose the user gesture and iOS blocks play().
       mediaLoading = true; setBtns();
       mediaReady = loadMedia(t).catch(() => {}).then(() => { if(take === t){ mediaLoading = false; setBtns(); } });
-      if(kid()){ host.classList.add('sg-kid-on'); startPianoTurn(); spotlight('hear'); pianoMessage('Listen first 👂'); }
+      if(kid()){ host.classList.add('sg-kid-on'); startPianoTurn(); spotlight('hear'); if(!pianoTurn.blocked) pianoMessage(kidCopy().ready); }
     }
 
     // ── Original recording (video / audio) ──────────────────────────────
@@ -1963,7 +2078,7 @@
       if(!turn?.results || !kid()) return;
       for(let i = turn.results.length - 1; i >= 0; i--){
         const r = turn.results[i];
-        if(r && turn.notes[i].m === m && r.hold == null){ r.hold = kidHold(turn, i, d.audio().currentTime - r.pressAt); drawKidFeedback(turn, turn.index >= turn.notes.length && turn.completed.size === turn.parts.length, turn.index); break; }
+        if(r && turn.notes[i].m === m && r.hold == null){ r.hold = kidHold(turn, i, (performance.now() - r.pressAt) / 1000); drawKidFeedback(turn, turn.index >= turn.notes.length && turn.completed.size === turn.parts.length, turn.index); break; }
       }
     }
     function onKey(m, vel){
