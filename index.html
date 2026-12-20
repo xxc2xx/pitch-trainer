@@ -4876,10 +4876,13 @@ Output the token list now, nothing else:`
     });
   }
   kidMode();   // last: setMode needs every mode's state declared above
-  // Fetch the grand-piano samples now, not on her first tap: until they arrive
-  // the stand-in synth plays, and that is what she'd hear on Hear and her first
-  // notes. A context made before any tap starts suspended; the first tap resumes it.
-  try{ kbCtx=new(window.AudioContext||window.webkitAudioContext)(); Sound.use(kbCtx); }catch(e){}
+  // Fetch the grand-piano samples on her first touch anywhere (usually the song
+  // card on home), not on her first key: until they arrive the stand-in synth
+  // plays Hear and her first notes. Inside the gesture, so iOS unlocks it.
+  (function(){
+    const early=()=>{ ['pointerdown','touchstart','keydown'].forEach(t=>document.removeEventListener(t,early,true)); try{ ensureKbCtx(); }catch(e){} };
+    ['pointerdown','touchstart','keydown'].forEach(t=>document.addEventListener(t,early,true));
+  })();
   // ?pack=1 from the Mac's tools/test-pack.py — only from the Mac itself or the home Wi-Fi (localhost / a private
   // address), never on a public host (GitHub Pages, piano.nueava.com): load every test song, then list them on her home
   if(/[?&]pack=1\b/.test(location.search)&&/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)){

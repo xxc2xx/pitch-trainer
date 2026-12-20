@@ -7,8 +7,8 @@ Serves this checkout on 127.0.0.1 (or tests --url, e.g. https://piano.nueava.com
 with the built-in Do Re Do song, in Chrome and WebKit (Safari's engine):
   1. home and song page load with no page errors and no failed same-origin files
   2. beat lights move while she hasn't started (song is alive on open)
-  3. the grand-piano samples are ready before her first tap, and that tap uses
-     no stand-in synth voice (skipped with --offline)
+  3. the grand-piano samples (fetched from her first touch, the song card) are
+     ready before her first key, and that key uses no stand-in synth voice (skipped with --offline)
   4. Play: the count-in shows numbers then Go! and the sheet moves
   5. right notes leave a mark on the sheet; a wrong key says higher/lower and
      leaves a red mark; the finished screen keeps the marks and shows stars
@@ -60,13 +60,13 @@ async def one(run, pw, engine, url, size, out, offline):
         await pg.goto(url, wait_until='load')
         await pg.wait_for_selector('.sg-week', timeout=15000)
         if out: await pg.screenshot(path=os.path.join(out, f'{engine}-{name}-1-home.png'))
+        await pg.click('.sg-week'); await pg.wait_for_selector('.sg-kidbeat i', timeout=10000)
         if not offline:
             ready = False
             for _ in range(60):
                 if await pg.evaluate('!!(window.Sound && Sound.sampled)'): ready = True; break
                 await pg.wait_for_timeout(250)
-            run.check(ready, f'{tag}: grand piano ready before any tap')
-        await pg.click('.sg-week'); await pg.wait_for_selector('.sg-kidbeat i', timeout=10000)
+            run.check(ready, f'{tag}: grand piano ready before her first key (after the home tap)')
         lit = set()
         for _ in range(10):
             lit.add(await pg.evaluate("[...document.querySelectorAll('.sg-kidbeat i')].findIndex(i => i.hasAttribute('data-on') || i.hasAttribute('data-idle'))"))
@@ -137,8 +137,9 @@ def main():
     a = ap.parse_args()
     url = a.url
     if not url:
-        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
-        handler.log_message = lambda *x: None
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *x): pass
+        handler = functools.partial(Quiet, directory=ROOT)
         srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), handler); srv.daemon_threads = True
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         url = f'http://127.0.0.1:{srv.server_address[1]}/'
