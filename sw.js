@@ -1,8 +1,10 @@
-const CACHE = 'pt-v41';
+const CACHE = 'pt-v42';
 // Both apps (live AND staging) share Cache Storage on xxc2xx.github.io: only
 // ever delete OUR caches (same prefix). The old 'pitch-vN' names are still
 // LIVE Pitch Trainer's current cache until go-live — never touch them.
 const PREFIX = CACHE.replace(/v\d+$/, '');
+const SAMPLE_HOSTS = ['smpldsnds.github.io', 'cdn.jsdelivr.net'];
+const SAMPLES = 'pt-samples-1';     // kept across app versions (activate skips it)
 
 const STATIC = ['./icon-192.png', './icon-512.png', './manifest.json', './pixel-avatar.js', './songs.js', './hear.js', './sound.js', './midi.js', './songfile.js', './addsong.js', './studio.js',
                 './music-core.js', './piano.js', './echo.js', './today.js', './notes.js', './progress.js',
@@ -21,7 +23,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k.startsWith(PREFIX)).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== SAMPLES && k.startsWith(PREFIX)).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -46,6 +48,16 @@ self.addEventListener('fetch', e => {
         return r;
       }).catch(() => caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })))
     );
+    return;
+  }
+
+  // Piano samples + the smplr module (fixed, versioned URLs): keep a copy, so
+  // after the first visit the grand piano is there at once, even offline.
+  if (SAMPLE_HOSTS.includes(url.hostname)) {
+    e.respondWith(caches.open(SAMPLES).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => {
+      if (r.ok) c.put(e.request, r.clone());
+      return r;
+    }))));
     return;
   }
 
