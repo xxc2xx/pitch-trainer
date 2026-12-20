@@ -320,7 +320,7 @@ tagged with nueava-listen `eval/add_marks.py`.
 Her book pages (nueava-scan Read notes): nueava-scan `eval/export_book.mjs`
 (branch feat/export-book) cleans each course page's last eval reading as the
 app does, checks it against the hand-checked key and writes only exact pages
-to ~/nueava-data/yamaha/book-pack ("Book 2-1 p18-19.musicxml"). Add a song's
+to ~/nueava-data/yamaha/book-pack (one MusicXML per page). Add a song's
 MIDI / MusicXML option takes several files at once; songfile.js keeps
 dynamics, staccato and slurs (→ note `dyn` / `art`). Her first right note
 starts the beat when she didn't tap 🎹 Play first.
@@ -344,7 +344,7 @@ Course videos + her book (19 Dec): pages ↔ videos were paired by the
 printed page titles (nueava-listen `eval/match_course.py`'s DTW cost can't
 rank pages: short pages "match" anything). `build_own_songs.py` with
 ~/nueava-data/yamaha/course-manifest.json → course-songs/: 4 of 13 pairs pass
-score mode (Frog Song, A Magic Carpet, Tug of War, Woodpecker); the other 9
+score mode (4 songs); the other 9
 videos play more than their page (whole-video DTW fails) and stay book-only.
 Test pack ~/nueava-data/yamaha/course-pack = those 4 synced + 9 titled book
 pages. Synced song → 👂 Hear plays that part of the class recording
@@ -394,3 +394,13 @@ build.sh copies the same public file list as tools/stage.sh into dist/,
 git-ignored; `npx wrangler deploy --config deploy/piano-site/wrangler.toml`).
 No course material is ever published; ?pack=1 only runs on localhost / private
 LAN addresses.
+
+## Kid check (20 Dec)
+
+`python3 tools/kid-check.py [--url https://piano.nueava.com] [--out DIR --compare PREV_DIR]`
+drives her page in Chrome + WebKit at iPad/iPhone sizes and exits 1 on a
+behaviour regression: beat lights moving before Play, grand piano ready before
+the first tap (no stand-in synth), count-in + Go! + rolling sheet, higher/lower
+on a wrong key, marks kept on every note at the finish, stars, no page scroll,
+no errors. Run it before saying a kid-mode change is done and after a deploy.
+The unit tests and the Codex diff review don't see any of this.

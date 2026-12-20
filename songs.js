@@ -1424,7 +1424,7 @@
     const coverPictures = [
       [/cuckoo|clock/i, '🕰️'], [/carpet/i, '🪄'], [/bubble/i, '🫧'], [/bug/i, '🐞'],
       [/frog/i, '🐸'], [/elephant/i, '🐘'], [/hot cross/i, '🥐'], [/king/i, '👑'],
-      [/shoemaker/i, '👞'], [/panda/i, '🐼'], [/tomorrow/i, '🌙'], [/tug of war/i, '🪢'],
+      [/shoemaker/i, '👞'], [/panda/i, '🐼'], [/tomorrow/i, '🌙'], [/rope|tug/i, '🪢'],
       [/trot/i, '🐴'], [/spring/i, '🌷'], [/woodpecker/i, '🐦'], [/copying/i, '🦜'],
     ];
     const coverColors = ['#c7e8d5', '#f5c6b3', '#d9cef4', '#bcdff2', '#f8dfa9'];

@@ -120,7 +120,7 @@
       $('asOpen').onclick = () => { close(); o.onSaved && o.onSaved(song); };
       busy = false;
     }
-    // "NP043_ENG_Let’s Play Together!.mp4" ↔ "Let_s Play Together!.song.json"
+    // "NP001_ENG_My Song!.mp4" ↔ "My Song!.song.json"
     const titleKey = n => n.replace(/\.[^.]+$/, '').replace(/\.song$/i, '').replace(/^NP\d+[A-Z]?_(ENG_)?/i, '')
       .toLowerCase().replace(/[^a-z0-9]/g, '');
     async function addMany(media, jsons){
